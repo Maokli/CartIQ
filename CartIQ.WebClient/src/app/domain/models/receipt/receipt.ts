@@ -1,4 +1,5 @@
 import { Nutrients } from "../shared/nutrients";
+import { FileMetadata } from "./fileMetadata";
 
 export interface Receipt {
   id: string;
@@ -10,6 +11,7 @@ export interface Receipt {
   nutrients: Nutrients;
   category: string;
   topItems: string[];
+  file: FileMetadata;
 }
 
 interface Merchant {
