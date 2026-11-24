@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CartIQ.Application;
 using CartIQ.Infrastructure;
 using CartIQ.Infrastructure.Data;
@@ -11,6 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddCors();
 builder.Services.AddHealthChecks();
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.AddInfrastructureServices();
 builder.AddApplicationServices();
