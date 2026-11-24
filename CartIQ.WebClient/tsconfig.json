@@ -30,6 +30,11 @@
       "@spartan-ng/helm/item": ["./app/ui/item/src/index.ts"],
       "@spartan-ng/helm/avatar": ["./app/ui/avatar/src/index.ts"],
       "@spartan-ng/helm/typography": ["./app/ui/typography/src/index.ts"],
+      "@spartan-ng/helm/alert": ["./app/ui/alert/src/index.ts"],
+      "@spartan-ng/helm/dialog": ["./app/ui/dialog/src/index.ts"],
+      "@spartan-ng/helm/input": ["./app/ui/input/src/index.ts"],
+      "@spartan-ng/helm/label": ["./app/ui/label/src/index.ts"],
+      "@spartan-ng/helm/progress": ["./app/ui/progress/src/index.ts"],
       "@spartan-ng/helm/tooltip": ["./app/ui/tooltip/src/index.ts"]
     }
   },

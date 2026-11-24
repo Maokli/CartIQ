@@ -1,0 +1,38 @@
+<hlm-dialog-header>
+  <h3 hlmDialogTitle>Add receipt</h3>
+  <p hlmDialogDescription>Upload a photo or PDF of your receipt. We'll process it in the background.</p>
+</hlm-dialog-header>
+
+<div class="grid gap-4 py-2">
+  <div class="grid gap-2">
+    <label hlmLabel for="receipt-file">Receipt file</label>
+    <input
+      hlmInput
+      id="receipt-file"
+      type="file"
+      accept="image/*,application/pdf"
+      [disabled]="uploading()"
+      (change)="onFileChange($event)"
+    />
+  </div>
+
+  @if (error(); as message) {
+    <div hlmAlert variant="destructive">
+      <ng-icon hlmAlertIcon name="lucideCircleAlert" />
+      <h4 hlmAlertTitle>Upload failed</h4>
+      <p hlmAlertDesc>{{ message }}</p>
+    </div>
+  }
+</div>
+
+<hlm-dialog-footer>
+  <button hlmBtn variant="outline" [disabled]="uploading()" (click)="cancel()">Cancel</button>
+  <button hlmBtn [disabled]="!file() || uploading()" (click)="submit()">
+    @if (uploading()) {
+      <hlm-spinner />
+      Uploading
+    } @else {
+      Upload
+    }
+  </button>
+</hlm-dialog-footer>
