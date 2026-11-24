@@ -28,7 +28,7 @@ public class OcrCompletedEventConsumer : IConsumer<OcrCompletedEvent>
     
     public async Task Consume(ConsumeContext<OcrCompletedEvent> context)
     {
-        _logger.LogInformation("Received ReceiptCreatedEvent");
+        _logger.LogInformation("Received OcrCompletedEvent for {receipt}", context.Message.ReceiptId);
         
         // 1- Classify receipt
         var message = context.Message;
