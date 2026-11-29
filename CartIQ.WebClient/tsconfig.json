@@ -35,7 +35,9 @@
       "@spartan-ng/helm/input": ["./app/ui/input/src/index.ts"],
       "@spartan-ng/helm/label": ["./app/ui/label/src/index.ts"],
       "@spartan-ng/helm/progress": ["./app/ui/progress/src/index.ts"],
-      "@spartan-ng/helm/tooltip": ["./app/ui/tooltip/src/index.ts"]
+      "@spartan-ng/helm/tooltip": ["./app/ui/tooltip/src/index.ts"],
+      "@spartan-ng/helm/sonner": ["./app/ui/sonner/src/index.ts"],
+      "@spartan-ng/helm/aspect-ratio": ["./app/ui/aspect-ratio/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
