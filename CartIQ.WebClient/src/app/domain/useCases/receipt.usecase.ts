@@ -14,7 +14,9 @@ export abstract class ReceiptUseCase {
     id: string
   ): Observable<ReceiptDetails | null>;
 
+  abstract getReceiptImage(fileName: string): Observable<Blob>;
+
   abstract deleteReceipt(id: string): Observable<boolean>;
 
-  abstract updateReceipt(command: UpdateReceiptCommand): Observable<boolean>;
+  abstract updateReceipt(command: UpdateReceiptCommand): Observable<void>;
 }
