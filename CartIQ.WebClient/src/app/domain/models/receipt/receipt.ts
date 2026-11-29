@@ -1,10 +1,11 @@
+import { UploadedReceipt } from "../fileUpload/uploadedReceipt";
 import { Nutrients } from "../shared/nutrients";
 import { FileMetadata } from "./fileMetadata";
 
 export interface Receipt {
   id: string;
   created: Date;
-  merchant: Merchant;
+  merchant?: Merchant;
   currency?: string;
   totalAmount?: number;
   itemsCount: number;

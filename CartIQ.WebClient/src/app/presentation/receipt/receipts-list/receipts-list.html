@@ -12,107 +12,129 @@
       </tr>
     </thead>
 
-    <tbody hlmTBody>
-      @for (row of receipts(); track row.id) {
-        <tr hlmTr class="cursor-pointer">
-          <td hlmTd>
-            <div class="flex items-center gap-2.5 py-2.5">
-              <hlm-item-media>
-                <hlm-avatar>
-                  <span
-                    hlmAvatarFallback
-                    [style.background-color]="row.merchant?.backgroundColor"
-                    [style.color]="row.merchant?.color"
-                  >
-                    {{ row.merchant?.name | slice: 0 : 1 | uppercase }}
-                  </span>
-                </hlm-avatar>
-              </hlm-item-media>
-              <hlm-item-content>
-                <hlm-item-title>{{ row.merchant?.name ?? 'Processing…' }}</hlm-item-title>
-                <hlm-item-description>{{ row.created | date: 'dd MMM yyyy' }}</hlm-item-description>
-              </hlm-item-content>
-            </div>
-          </td>
+    @if(!store.loading()) {
+      <tbody hlmTBody>
+        @for (row of store.rows(); track row.receipt.id) {
+          <tr
+            hlmTr
+            [class.cursor-pointer]="row.status.kind === 'done'"
+            (click)="openDetails(row)"
+          >
+            <td hlmTd>
+              <div class="flex items-center gap-2.5 py-2.5">
+                <hlm-item-media>
+                  <hlm-avatar>
+                    <span
+                      hlmAvatarFallback
+                      [style.background-color]="row.receipt.merchant?.backgroundColor"
+                      [style.color]="row.receipt.merchant?.color"
+                    >
+                      {{ row.receipt.merchant?.name | slice: 0 : 1 | uppercase }}
+                    </span>
+                  </hlm-avatar>
+                </hlm-item-media>
+                <hlm-item-content>
+                  <hlm-item-title>{{ row.receipt.merchant?.name ?? 'Processing…' }}</hlm-item-title>
+                  <hlm-item-description>{{ row.receipt.created | date: 'dd MMM yyyy' }}</hlm-item-description>
+                </hlm-item-content>
+              </div>
+            </td>
 
-          <td hlmTd>
-            @if (row.category) {
-              <hlm-badge [class]="categoryClass(row.category)">{{ row.category }}</hlm-badge>
-            }
-          </td>
-
-          <td hlmTd>
-            <div class="flex flex-wrap gap-1 py-2.5">
-              @for (tag of row.topItems | slice: 0 : 2; track tag) {
-                <hlm-badge variant="outline">{{ tag }}</hlm-badge>
+            <td hlmTd>
+              @if (row.receipt.category) {
+                <hlm-badge [class]="categoryClass(row.receipt.category)">{{ row.receipt.category }}</hlm-badge>
               }
-              @if (row.itemsCount > 2) {
-                <hlm-badge variant="outline">+{{ row.itemsCount - 2 }}</hlm-badge>
-              }
-            </div>
-          </td>
+            </td>
 
-          <td hlmTd>
-            @if (row.nutrients) {
-              <app-nutrient-bar class="py-2.5" [nutrients]="row.nutrients" />
-            }
-          </td>
+            <td hlmTd>
+              <div class="flex flex-wrap gap-1 py-2.5">
+                @for (tag of row.receipt.topItems | slice: 0 : 2; track tag) {
+                  <hlm-badge variant="outline">{{ tag }}</hlm-badge>
+                }
+                @if (row.receipt.itemsCount > 2) {
+                  <hlm-badge variant="outline">+{{ row.receipt.itemsCount - 2 }}</hlm-badge>
+                }
+              </div>
+            </td>
 
-          <td hlmTd>
-            @let s = status(row);
-            @switch (s.kind) {
-              @case ('processing') {
-                <div class="flex min-w-40 flex-col gap-1.5 py-2.5">
-                  <span hlmMuted class="flex items-center gap-1.5">
-                    <hlm-spinner class="size-3.5" />
-                    {{ s.label }}
-                  </span>
-                  @if (s.progress !== null) {
-                    <hlm-progress [value]="s.progress">
-                      <hlm-progress-indicator />
-                    </hlm-progress>
-                  }
-                </div>
+            <td hlmTd>
+              @if (row.receipt.nutrients) {
+                <app-nutrient-bar class="py-2.5" [nutrients]="row.receipt.nutrients" />
               }
-              @case ('error') {
-                <hlm-badge variant="destructive">{{ s.label }}</hlm-badge>
-              }
-              @default {
-                <hlm-badge [class]="readyClass">{{ s.label }}</hlm-badge>
-              }
-            }
-          </td>
+            </td>
 
-          <td hlmTd class="text-right">
-            @if (row.merchant) {
-              <span hlmSmall>
-                {{ row.totalAmount | number: '1.2-2' }}
-                <span hlmMuted class="ml-0.5">{{ row.currency }}</span>
-              </span>
-            }
-          </td>
+            <td hlmTd>
+              @let s = row.status;
+              @let label = statusLabel(s);
+              @switch (s.kind) {
+                @case ('processing') {
+                  <div class="flex min-w-40 flex-col gap-1.5 py-2.5">
+                    <span hlmMuted class="flex items-center gap-1.5">
+                      <hlm-spinner class="size-3.5" />
+                      {{ label }}
+                    </span>
+                    @if (s.progress !== null) {
+                      <hlm-progress [value]="s.progress">
+                        <hlm-progress-indicator />
+                      </hlm-progress>
+                    }
+                  </div>
+                }
+                @case ('error') {
+                  <hlm-badge variant="destructive">{{ label }}</hlm-badge>
+                }
+                @default {
+                  <hlm-badge [class]="readyClass">{{ label }}</hlm-badge>
+                }
+              }
+            </td>
 
-          <td hlmTd class="text-right">
-            <button hlmBtn variant="ghost" size="icon" aria-label="Open receipt details">
-              <ng-icon name="lucideChevronRight" />
-            </button>
-          </td>
-        </tr>
-      } @empty {
-        <tr hlmTr>
-          <td hlmTd [attr.colspan]="displayedColumns.length">
-            <hlm-empty>
-              <hlm-empty-header>
-                <hlm-empty-media variant="icon">
-                  <ng-icon name="lucideReceipt" />
-                </hlm-empty-media>
-                <p hlmEmptyTitle>No receipts found</p>
-              </hlm-empty-header>
-            </hlm-empty>
-          </td>
-        </tr>
-      }
-    </tbody>
+            <td hlmTd class="text-right">
+              @if (row.receipt.merchant) {
+                <span hlmSmall>
+                  {{ row.receipt.totalAmount | number: '1.2-2' }}
+                  <span hlmMuted class="ml-0.5">{{ row.receipt.currency }}</span>
+                </span>
+              }
+            </td>
+
+            <td hlmTd class="text-right">
+              <button
+                hlmBtn
+                variant="ghost"
+                size="icon"
+                aria-label="Open receipt details"
+                [disabled]="row.status.kind !== 'done'"
+              >
+                <ng-icon name="lucideChevronRight" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr hlmTr>
+            <td hlmTd [attr.colspan]="displayedColumns.length">
+              <hlm-empty>
+                <hlm-empty-header>
+                  <hlm-empty-media variant="icon">
+                    <ng-icon name="lucideReceipt" />
+                  </hlm-empty-media>
+                  <p hlmEmptyTitle>No receipts found</p>
+                </hlm-empty-header>
+              </hlm-empty>
+            </td>
+          </tr>
+        }
+      </tbody>
+    }
+    @else {
+      <tr hlmTr>
+        <td hlmTd [attr.colspan]="displayedColumns.length">
+          <div class="flex items-center justify-center py-8 w-full">
+            <hlm-spinner class="text-4xl" />
+          </div>
+        </td>
+      </tr>
+    }
   </table>
 </div>
 
@@ -129,16 +151,10 @@
   </span>
 </div>
 
-@if (loading()) {
-  <div class="flex items-center justify-center py-8">
-    <hlm-spinner class="text-4xl" />
-  </div>
-}
-
 <hlm-separator />
 <hlm-numbered-pagination
-  [(currentPage)]="currentPage"
-  [(itemsPerPage)]="itemsPerPage"
-  [totalItems]="itemsCount()"
+  [(currentPage)]="store.page"
+  [(itemsPerPage)]="store.pageSize"
+  [totalItems]="store.itemsCount()"
   [pageSizes]="[5, 10, 20]"
 />
