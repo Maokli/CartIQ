@@ -7,7 +7,6 @@ kanban-plugin: board
 ## 📥 To Do
 
 - [ ] Entities: Category, ProductMapping, enriched Product [[Product Catalog & Open Food Facts]]
-- [ ] Research + integrate Open Food Facts API (typed HttpClient, resilience pipeline) [[Product Catalog & Open Food Facts]]
 - [ ] Anti-corruption layer: OFF nutriments → NutritionFacts, handle patchy data [[Product Catalog & Open Food Facts]]
 - [ ] Cache OFF lookups (HybridCache) [[Product Catalog & Open Food Facts]]
 - [ ] Matching service: normalize → mapping table → OFF search → manual [[Product Catalog & Open Food Facts]]
@@ -23,6 +22,8 @@ kanban-plugin: board
 
 
 ## ✅ Done
+
+- [ ] Research + integrate Open Food Facts API (typed HttpClient, resilience pipeline) [[Product Catalog & Open Food Facts]]
 
 
 
