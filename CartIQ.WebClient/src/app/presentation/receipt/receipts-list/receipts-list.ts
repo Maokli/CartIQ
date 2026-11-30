@@ -1,29 +1,26 @@
-import { DEFAULT_PAGE_SIZE } from '@domain/base/constants';
-import { PaginationResult } from '@domain/base/paginationResult';
-import { Receipt } from '@domain/models/receipt/receipt';
-import { ReceiptUseCase } from '@domain/useCases/receipt.usecase';
-import { NutrientBar } from '@presentation/shared/components/nutrient-bar/nutrient-bar';
 import { DatePipe, DecimalPipe, SlicePipe, UpperCasePipe } from '@angular/common';
-import { Component, effect, signal } from '@angular/core';
+import { Component, inject, Injector } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideReceipt } from '@ng-icons/lucide';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialogService } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmNumberedPagination } from '@spartan-ng/helm/pagination';
+import { HlmProgressImports } from '@spartan-ng/helm/progress';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmTypographyImports } from '@spartan-ng/helm/typography';
-import { catchError, finalize, of } from 'rxjs';
-
-const CATEGORY_CLASSES: Record<string, string> = {
-  groceries: 'bg-status-success text-status-success-foreground',
-  health: 'bg-status-warning text-status-warning-foreground',
-  mixed: 'bg-status-info text-status-info-foreground',
-};
+import { take } from 'rxjs';
+import { UploadedReceipt } from '@domain/models/fileUpload/uploadedReceipt';
+import { NutrientBar } from '@presentation/shared/components/nutrient-bar/nutrient-bar';
+import { EditReceiptDialog } from '../edit-receipt-dialog/edit-receipt-dialog';
+import { READY_CLASS, categoryClass, statusLabel } from './receipt-status.presenter';
+import { ReceiptProcessingTracker } from 'app/application/receipts/receipt-progress.tracker';
+import { ReceiptRow, ReceiptsListStore } from 'app/application/receipts/receipt-list.store';
 
 @Component({
   selector: 'app-receipts-list',
@@ -40,48 +37,55 @@ const CATEGORY_CLASSES: Record<string, string> = {
     ...HlmEmptyImports,
     ...HlmAvatarImports,
     ...HlmItemImports,
+    ...HlmProgressImports,
     ...HlmSeparatorImports,
     ...HlmTypographyImports,
     HlmNumberedPagination,
     NutrientBar,
   ],
-  providers: [provideIcons({ lucideChevronRight, lucideReceipt })],
+  providers: [
+    ReceiptProcessingTracker,
+    ReceiptsListStore,
+    provideIcons({ lucideChevronRight, lucideReceipt }),
+  ],
   templateUrl: './receipts-list.html',
 })
 export class ReceiptsList {
-  displayedColumns = ['merchant', 'category', 'items', 'nutrients', 'totalAmount', 'actions'];
+  protected readonly store = inject(ReceiptsListStore);
+  private readonly dialogService = inject(HlmDialogService);
+  private readonly injector = inject(Injector);
 
-  receipts = signal<Receipt[]>([]);
-  itemsCount = signal(0);
-  loading = signal(false);
+  protected readonly displayedColumns = [
+    'merchant',
+    'category',
+    'items',
+    'nutrients',
+    'status',
+    'totalAmount',
+    'actions',
+  ] as const;
 
-  currentPage = signal(1);
-  itemsPerPage = signal(DEFAULT_PAGE_SIZE);
+  protected readonly readyClass = READY_CLASS;
+  protected readonly categoryClass = categoryClass;
+  protected readonly statusLabel = statusLabel;
 
-  constructor(private receiptUseCase: ReceiptUseCase) {
-    effect(() => {
-      const pageIndex = this.currentPage() - 1;
-      const pageSize = this.itemsPerPage();
-      this.loadReceipts(pageIndex, pageSize);
+
+  protected openDetails(row: ReceiptRow): void {
+    if (row.status.kind !== 'done') return;
+
+    const ref = this.dialogService.open(EditReceiptDialog, {
+      contentClass: 'sm:max-w-3xl',
+      closeOnOutsidePointerEvents: false,
+      context: { receiptId: row.receipt.id, fileName: row.receipt.file.fileName }
+    });
+
+    ref.closed$.pipe(take(1)).subscribe((saved) => {
+      if (saved === true) this.store.refresh(); // silent reload of the current page
     });
   }
 
-  categoryClass(category: string): string {
-    return CATEGORY_CLASSES[category.toLowerCase()] ?? 'bg-secondary text-secondary-foreground';
-  }
-
-  private loadReceipts(pageIndex: number, pageSize: number) {
-    this.loading.set(true);
-
-    this.receiptUseCase
-      .getReceipts(pageIndex, pageSize)
-      .pipe(
-        catchError(() => of({} as PaginationResult<Receipt>)),
-        finalize(() => this.loading.set(false)),
-      )
-      .subscribe((res) => {
-        this.receipts.set(res.items ?? []);
-        this.itemsCount.set(res.itemsCount ?? 0);
-      });
+  /** Called by the page after a successful upload. No API call. */
+  addPending(upload: UploadedReceipt): void {
+    this.store.addUpload(upload);
   }
 }

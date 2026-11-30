@@ -24,7 +24,8 @@ public class RawOcrResultsRepository : IRawOcrResultsRepository
             LastModified =  DateTime.UtcNow,
         };
         
-        var additionResult = await _dbContext.RawOcrResults.AddAsync(rawOcrResultToAdd, cancellationToken);
+        var additionResult = _dbContext.RawOcrResults.Add(rawOcrResultToAdd);
+        await  _dbContext.SaveChangesAsync(cancellationToken);
         
         return additionResult.Entity;
     }

@@ -27,11 +27,18 @@ export class ReceiptRepositoryImpl extends ReceiptRepository {
     return this.http.get<ReceiptDetailsResult>(`${this.receiptsEndpoint}/${id}`);
   }
 
+  getReceiptImage(fileName: string): Observable<Blob> {
+    return this.http.get(
+      `${this.receiptsEndpoint}/Image/${encodeURIComponent(fileName)}`,
+      { responseType: 'blob' }
+    );
+  }
+
   deleteReceipt(id: string): Observable<BooleanResult> {
     return this.http.delete<BooleanResult>(`${this.receiptsEndpoint}/${id}`);
   }
 
-  updateReceipt(command: UpdateReceiptCommand): Observable<BooleanResult> {
-    return this.http.patch<BooleanResult>(`${this.receiptsEndpoint}/Update`, command);
+  updateReceipt(command: UpdateReceiptCommand): Observable<void> {
+    return this.http.patch<void>(`${this.receiptsEndpoint}/Update`, command);
   }
 }

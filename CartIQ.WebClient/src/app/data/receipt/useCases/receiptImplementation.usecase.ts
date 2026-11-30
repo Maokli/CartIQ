@@ -36,15 +36,17 @@ export class ReceiptUseCaseImpl extends ReceiptUseCase {
     );
   }
 
+  getReceiptImage(fileName: string): Observable<Blob> {
+    return this.repo.getReceiptImage(fileName);
+  }
+
   deleteReceipt(id: string): Observable<boolean> {
     return this.repo.deleteReceipt(id).pipe(
       map(res => res.resultItem ?? false)
     );
   }
 
-  updateReceipt(command: UpdateReceiptCommand): Observable<boolean> {
-    return this.repo.updateReceipt(command).pipe(
-      map(res => res.resultItem ?? false)
-    );
+  updateReceipt(command: UpdateReceiptCommand): Observable<void> {
+    return this.repo.updateReceipt(command);
   }
 }

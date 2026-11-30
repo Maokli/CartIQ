@@ -1,12 +1,15 @@
+using Ardalis.GuardClauses;
 using CartIQ.Application.Common.Models;
 using CartIQ.Application.Receipts.Commands.DeleteReceipt;
 using CartIQ.Application.Receipts.Commands.UpdateReceipt;
 using CartIQ.Application.Receipts.DTOs;
 using CartIQ.Application.Receipts.Queries.GetReceipt;
+using CartIQ.Application.Receipts.Queries.GetReceiptImage;
 using CartIQ.Application.Receipts.Queries.GetReceipts;
 using CartIQ.WebApi.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CartIQ.WebApi.Endpoints;
 
@@ -17,6 +20,7 @@ public class Receipts : IEndpointGroup
         groupBuilder.MapGet(GetReceipts);
         groupBuilder.MapGet(GetReceiptDetails, "{id}");
         groupBuilder.MapPatch(UpdateReceipt, "Update");
+        groupBuilder.MapGet(GetReceiptImage, "Image/{fileName}");
         groupBuilder.MapDelete(DeleteReceipt, "{id}");
     }
 
@@ -38,6 +42,23 @@ public class Receipts : IEndpointGroup
         var receiptDetails = await sender.Send(query, cancellationToken);
         
         return TypedResults.Ok(receiptDetails);
+    }
+    
+    [EndpointSummary("Get receipt image.")]
+    [EndpointDescription("Gets the image for a given receipt.")]
+    public static async Task<Results<NotFound, FileStreamHttpResult>> GetReceiptImage(ISender sender, string fileName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = new GetReceiptImageQuery(fileName);
+            var receiptImage = await sender.Send(query, cancellationToken);
+
+            return TypedResults.File(receiptImage.Content, receiptImage.ContentType, enableRangeProcessing: true);
+        }
+        catch (NotFoundException)
+        {
+            return TypedResults.NotFound();
+        }
     }
     
     [EndpointSummary("Delete receipt.")]

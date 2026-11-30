@@ -13,18 +13,16 @@
             "state": {
               "type": "kanban",
               "state": {
-                "file": "Boards/Current Sprint.md",
+                "file": "Boards/Product Roadmap.md",
                 "kanbanViewState": {
                   "kanban-plugin": "board",
                   "list-collapse": [
-                    false,
-                    false,
                     false
                   ]
                 }
               },
               "icon": "lucide-trello",
-              "title": "Current Sprint"
+              "title": "Product Roadmap"
             }
           }
         ]
@@ -194,8 +192,8 @@
   },
   "active": "d99481f9bd2bc81b",
   "lastOpenFiles": [
-    "Boards/Product Roadmap.md",
     "Boards/Current Sprint.md",
+    "Boards/Product Roadmap.md",
     "Epics/Product Catalog & Open Food Facts.md",
     "Epics/Modular Monolith.md",
     "Epics/Insights & Signals Dashboard.md",

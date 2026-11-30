@@ -8,7 +8,9 @@ export abstract class ReceiptRepository {
 
   abstract getReceiptDetails(id: string): Observable<ReceiptDetailsResult>;
 
+  abstract getReceiptImage(fileName: string): Observable<Blob>;
+
   abstract deleteReceipt(id: string): Observable<BooleanResult>;
 
-  abstract updateReceipt(command: UpdateReceiptCommand): Observable<BooleanResult>;
+  abstract updateReceipt(command: UpdateReceiptCommand): Observable<void>;
 }
