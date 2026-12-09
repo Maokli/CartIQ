@@ -8,6 +8,7 @@ using CartIQ.Infrastructure.FileUpload;
 using CartIQ.Infrastructure.Messaging;
 using CartIQ.Infrastructure.OCR;
 using CartIQ.Infrastructure.Realtime.ReceiptStatus;
+using CartIQ.Infrastructure.ReceiptClassification;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OllamaSharp;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ApplicationDbContextInitializer>();
         builder.Services.AddScoped<IReceiptsRepository, ReceiptsRepository>();
         builder.Services.AddScoped<IReceiptItemsRepository, ReceiptItemsRepository>();
+        builder.Services.AddScoped<IProductsRepository, ProductsRepository>();
         builder.Services.AddScoped<IFileUploadService, DiskFileUploadService>();
         builder.Services.AddScoped<IFileMetadataRepository, FileMetadataRepository>();
         builder.Services.AddScoped<IRawOcrResultsRepository, RawOcrResultsRepository>();
@@ -54,6 +56,8 @@ public static class DependencyInjection
             
             return ollamaApiClient;
         });
+        
+        builder.Services.AddOpenFoodFactsProductEnricher(builder.Configuration);
     }
     /// <summary>
     /// Registers services that belong only to the presentation layer.

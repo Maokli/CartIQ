@@ -1,11 +1,10 @@
-using CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Converter;
-
-namespace CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Models;
-
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Converter;
+
+namespace CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Models;
 
 // ============================================================================================
 // Design rules (so the move to EF Core is mostly configuration, not rewriting):
@@ -45,7 +44,7 @@ public class Product
 {
     // ----- identity / general ------------------------------------------------------------
     /// <summary>Barcode. Natural key.</summary>
-    [Key] public string Code { get; set; } = null!;
+    [Key] public string Code { get; set; } = default!;
     /// <summary>API field "id" (usually equal to Code).</summary>
     [JsonPropertyName("id")] public string? ExternalId { get; set; }
     public string? AbbreviatedProductName { get; set; }
