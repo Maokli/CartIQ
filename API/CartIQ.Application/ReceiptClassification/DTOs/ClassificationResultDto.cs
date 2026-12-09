@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace CartIQ.Application.ReceiptClassification.DTOs;
 
 
-public class ReceiptItem
+public class ReceiptItemDto
 {
     [Description("""
         Name of the product as it appears on the receipt.
@@ -30,5 +30,5 @@ public class ClassificationResultDto
     public string Currency { get; set; }
     
     [Description("All individual product line items extracted from the receipt.")]
-    public IReadOnlyCollection<ReceiptItem> Items { get; set; }
+    public IReadOnlyCollection<ReceiptItemDto> Items { get; set; }
 }

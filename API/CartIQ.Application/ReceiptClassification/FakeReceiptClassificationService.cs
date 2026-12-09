@@ -20,7 +20,7 @@ public class FakeReceiptClassificationService : IReceiptClassificationService
         {
             Merchant = "REWE",
             Currency = "EUR",
-            Items = new List<ReceiptItem>
+            Items = new List<ReceiptItemDto>
             {
                 new() { ProductName = "REWE Bio Hähnchenbrustfilet 400g", ProductPrice = 5.99 },
                 new() { ProductName = "Rinderhackfleisch 500g", ProductPrice = 4.99 },
