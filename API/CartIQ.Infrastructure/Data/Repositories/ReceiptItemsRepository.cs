@@ -39,4 +39,39 @@ public class ReceiptItemsRepository : IReceiptItemsRepository
         
         return receiptItems;
     }
+
+    public async Task<List<ReceiptItem>> GetReceiptItemsAsync(List<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var receiptItems = await _dbContext.ReceiptItems
+            .Where(receiptItem => ids.Contains(receiptItem.ReceiptId))
+            .ToListAsync(cancellationToken);
+        
+        foreach (var id in ids)
+        {
+            var receiptItem = receiptItems.FirstOrDefault(receiptItem => receiptItem.ReceiptId == id);
+            Guard.Against.Null(receiptItem, nameof(receiptItem), $"Receipt Item {id} Not Found ");
+        }
+        
+        return receiptItems;
+    }
+
+    public async Task<List<ReceiptItem>> UpdateReceiptItemsAsync(IReadOnlyCollection<ReceiptItem> receiptItems, CancellationToken cancellationToken)
+    {
+        var ids = receiptItems.Select(item => item.Id).ToList();
+        var receiptItemsInDb = await GetReceiptItemsAsync(ids, cancellationToken);
+
+        foreach (var receiptItemInDb in receiptItemsInDb)
+        {
+            var receiptItem = receiptItems.First(receiptItem => receiptItem.Id == receiptItemInDb.Id);
+            receiptItemInDb.ProductId = receiptItem.ProductId;
+            receiptItemInDb.ProductName = receiptItem.ProductName;
+            receiptItemInDb.ProductPrice = receiptItem.ProductPrice;
+            
+            _dbContext.ReceiptItems.Update(receiptItemInDb);
+        }
+        
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return receiptItemsInDb;
+    }
 }
