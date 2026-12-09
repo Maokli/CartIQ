@@ -6,4 +6,7 @@ public interface IReceiptItemsRepository
 {
     public Task<bool> DeleteReceiptItemsAsync(IEnumerable<Guid> receiptItemIds, CancellationToken cancellationToken);
     public Task<List<ReceiptItem>> AddReceiptItemsAsync(List<ReceiptItem> receiptItems, CancellationToken cancellationToken);
+    public Task<List<ReceiptItem>> UpdateReceiptItemsAsync(IReadOnlyCollection<ReceiptItem> receiptItems,
+        CancellationToken cancellationToken);
+    public Task<List<ReceiptItem>> GetReceiptItemsAsync(List<Guid> ids, CancellationToken cancellationToken);
 }
