@@ -44,12 +44,12 @@ public class ReceiptItemsRepository : IReceiptItemsRepository
         CancellationToken cancellationToken)
     {
         var receiptItems = await _dbContext.ReceiptItems
-            .Where(receiptItem => ids.Contains(receiptItem.ReceiptId))
+            .Where(receiptItem => ids.Contains(receiptItem.Id))
             .ToListAsync(cancellationToken);
         
         foreach (var id in ids)
         {
-            var receiptItem = receiptItems.FirstOrDefault(receiptItem => receiptItem.ReceiptId == id);
+            var receiptItem = receiptItems.FirstOrDefault(receiptItem => receiptItem.Id == id);
             Guard.Against.Null(receiptItem, nameof(receiptItem), $"Receipt Item {id} Not Found ");
         }
         
