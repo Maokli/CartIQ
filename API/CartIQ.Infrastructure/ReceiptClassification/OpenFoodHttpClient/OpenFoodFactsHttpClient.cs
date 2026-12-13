@@ -4,9 +4,11 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Converter;
 using CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenFoodFacts.Api;
+using StackExchange.Redis;
 using Product = CartIQ.Domain.Entities.Products.Product;
 
 namespace CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient;
@@ -43,6 +45,7 @@ public sealed class OpenFoodFactsHttpClient
     private readonly OpenFoodFactsRequestThrottle _throttle;
     private readonly OpenFoodFactsOptions _options;
     private readonly ILogger<OpenFoodFactsHttpClient> _logger;
+    private readonly IConnectionMultiplexer _cache;
 
     /// <remarks>BaseAddress, User-Agent and credentials are configured once, in the DI registration.</remarks>
     public OpenFoodFactsHttpClient(
@@ -50,13 +53,15 @@ public sealed class OpenFoodFactsHttpClient
         OpenFoodFactsProductMapper mapper,
         OpenFoodFactsRequestThrottle throttle,
         IOptions<OpenFoodFactsOptions> options,
-        ILogger<OpenFoodFactsHttpClient> logger)
+        ILogger<OpenFoodFactsHttpClient> logger,
+        IConnectionMultiplexer cache)
     {
         _http = http;
         _mapper = mapper;
         _throttle = throttle;
         _options = options.Value;
         _logger = logger;
+        _cache = cache;
     }
 
     // ------------------------------------------------------------------------------------------
@@ -99,9 +104,23 @@ public sealed class OpenFoodFactsHttpClient
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var cacheDatabase = _cache.GetDatabase();
+        var url = BuildSearchUrl(name, page, pageSize, fields);
+        var cachedResult = await cacheDatabase.StringGetAsync(url);
 
-        var json = await GetJsonWithRetriesAsync(BuildSearchUrl(name, page, pageSize, fields), cancellationToken)
-            .ConfigureAwait(false);
+        var json = string.Empty;
+        if (cachedResult.HasValue)
+        {
+            json = cachedResult;
+            _logger.LogDebug($"Retrieved cached result for {url}");
+        }
+        else
+        {
+            json = await GetJsonWithRetriesAsync(url, cancellationToken)
+                .ConfigureAwait(false);
+            
+            await cacheDatabase.StringSetAsync(url, json, TimeSpan.FromDays(10), When.NotExists);
+        }
 
         var result = Deserialize(json);
         LogMappingWarnings(result.MappingWarnings);
