@@ -1,5 +1,7 @@
+using Ardalis.GuardClauses;
 using CartIQ.Application.Common.Interfaces;
 using CartIQ.Domain.Entities.Products;
+using CartIQ.Domain.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -54,5 +56,38 @@ public class ProductsRepository : IProductsRepository
         }
 
         return products;
+    }
+    public async Task<List<Product>> GetProductsByNameAsync(
+        string name,
+        CancellationToken cancellationToken,
+        int? maxResults = null)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return [];
+
+        var normalizedName = StringUtils.Normalize(name);
+
+        var query = _dbContext.Products
+            .AsNoTracking()
+            .Where(p => EF.Functions.Like(
+                p.Name,
+                $"%{EscapeLikePattern(normalizedName)}%",
+                "\\"));
+
+        if (maxResults.HasValue)
+        {
+            Guard.Against.NegativeOrZero(maxResults.Value, nameof(maxResults));
+            query = query.Take(maxResults.Value);
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
+    private static string EscapeLikePattern(string value)
+    {
+        return value
+            .Replace("\\", "\\\\")
+            .Replace("%", "\\%")
+            .Replace("_", "\\_");
     }
 }

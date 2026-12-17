@@ -47,7 +47,7 @@ public static class ReceiptClassificationServiceCollectionExtensions
         services.TryAddSingleton<OpenFoodFactsRequestThrottle>();
 
         services.AddHttpClient<OpenFoodFactsHttpClient>(ConfigureHttpClient);
-        services.TryAddScoped<IProductEnricher, OpenFoodFactsProductEnricher>();
+        services.TryAddScoped<IProductsSearchClient, OpenFoodFactsProductSearchClient>();
         return services;
     }
 

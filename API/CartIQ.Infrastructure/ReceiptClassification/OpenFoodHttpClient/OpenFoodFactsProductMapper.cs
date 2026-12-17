@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CartIQ.Domain.Entities.Products;
+using CartIQ.Domain.Utils;
 // Aliases because both the OFF models and the domain have a "Product".
 using OffNutriments = CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Models.Nutriments;
 using OffProduct = CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient.Models.Product;
@@ -54,7 +55,8 @@ public sealed class OpenFoodFactsProductMapper
 
         var barcode = source.Code?.Trim();
         var name = FirstNonEmpty(source.ProductName, source.ProductNameEn, source.GenericName, source.AbbreviatedProductName);
-
+        name = StringUtils.Normalize(name);
+        
         if (string.IsNullOrEmpty(barcode) || name is null)
             return null;
 

@@ -32,6 +32,7 @@ public static class DependencyInjection
 
         //builder.Services.AddScoped<IReceiptClassificationService, OllamaReceiptClassificationService>();
         builder.Services.AddScoped<IReceiptClassificationService, FakeReceiptClassificationService>();
+        builder.Services.AddScoped<IProductsRetrieveService, ProductsRetrieveService>();
     }
     
     /// <summary>

@@ -43,11 +43,12 @@ public static class DependencyInjection
                 client.Timeout = TimeSpan.FromMinutes(10);
             });
         });
-        builder.Services.AddHttpClient<IOcrService, McpOcrAPiOCRService>(client =>
-        {
-            client.BaseAddress = new Uri(
-                builder.Configuration["services:ocr:http:0"]!);
-        });
+        // builder.Services.AddHttpClient<IOcrService, McpOcrAPiOCRService>(client =>
+        // {
+        //     client.BaseAddress = new Uri(
+        //         builder.Configuration["services:ocr:http:0"]!);
+        // });
+        builder.Services.AddScoped<IOcrService, DummyOCRService>();
         builder.AddOllamaApiClient("llm");
         
         builder.Services.AddChatClient((services) =>
@@ -56,7 +57,9 @@ public static class DependencyInjection
             
             return ollamaApiClient;
         });
-        
+        // Redis
+        builder.AddRedisClient(connectionName: "cache");
+
         builder.Services.AddOpenFoodFactsProductEnricher(builder.Configuration);
     }
     /// <summary>

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using CartIQ.Application.ReceiptClassification.Interfaces;
 using CartIQ.Domain.Entities.Products;
+using CartIQ.Domain.Utils;
 using CartIQ.Infrastructure.ReceiptClassification.OpenFoodHttpClient;
 
 namespace CartIQ.Infrastructure.ReceiptClassification;
@@ -10,7 +11,7 @@ namespace CartIQ.Infrastructure.ReceiptClassification;
 /// <see cref="IProductEnricher"/> backed by Open Food Facts: cleans the inferred name into a search term,
 /// then lets the client search and map. Classification and persistence stay with the caller.
 /// </summary>
-public sealed class OpenFoodFactsProductEnricher : IProductEnricher
+public sealed class OpenFoodFactsProductSearchClient : IProductsSearchClient
 {
     private const int MinSearchTermLength = 2;
     private const int MaxSearchTermLength = 100;
@@ -19,12 +20,12 @@ public sealed class OpenFoodFactsProductEnricher : IProductEnricher
 
     private readonly OpenFoodFactsHttpClient _client;
 
-    public OpenFoodFactsProductEnricher(OpenFoodFactsHttpClient client) => _client = client;
+    public OpenFoodFactsProductSearchClient(OpenFoodFactsHttpClient client) => _client = client;
 
-    public async Task<IReadOnlyList<Product>> EnrichAsync(
+    public async Task<IReadOnlyList<Product>> SearchAsync(
         string productName,
-        int maxResults = 5,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken,
+        int maxResults = 5)
     {
         var searchTerm = ToSearchTerm(productName);
         if (searchTerm is null)

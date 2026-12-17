@@ -13,19 +13,19 @@ namespace CartIQ.Application.ReceiptClassification.Commands.EnrichProduct;
 public class EnrichProductCommandHandler: IRequestHandler<EnrichProductCommand, ProductEnrichmentResultDto>
 {
     private readonly ILogger<EnrichProductCommandHandler> _logger;
-    private readonly IProductEnricher _productEnricher;
+    private readonly IProductsRetrieveService _productsRetrieveService;
     private readonly IReceiptsRepository _receiptsRepository;
     private readonly IReceiptItemsRepository _receiptItemsRepository;
     private readonly IProductsRepository _productsRepository;
 
     public EnrichProductCommandHandler(ILogger<EnrichProductCommandHandler> logger,
-        IProductEnricher productEnricher,
+        IProductsRetrieveService productsRetrieveService,
         IReceiptsRepository receiptsRepository,
         IReceiptItemsRepository receiptItemsRepository,
         IProductsRepository productsRepository)
     {
         _logger = logger;
-        _productEnricher = productEnricher;
+        _productsRetrieveService = productsRetrieveService;
         _receiptsRepository = receiptsRepository;
         _receiptItemsRepository = receiptItemsRepository;
         _productsRepository = productsRepository;
@@ -53,7 +53,7 @@ public class EnrichProductCommandHandler: IRequestHandler<EnrichProductCommand, 
 
         foreach (var receiptItem in receiptItems)
         {
-            var candidateProducts = await _productEnricher.EnrichAsync(receiptItem.ProductName, cancellationToken: cancellationToken);
+            var candidateProducts = await _productsRetrieveService.RetrieveAsync(receiptItem.ProductName, cancellationToken: cancellationToken);
             var enrichmentResult = candidateProducts.FirstOrDefault();
             result.ProductEnrichmentResults.Add((receiptItem.Id, enrichmentResult));
             
