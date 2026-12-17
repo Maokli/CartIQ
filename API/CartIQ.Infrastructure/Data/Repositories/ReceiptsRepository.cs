@@ -53,14 +53,22 @@ public class ReceiptsRepository : IReceiptsRepository
     public async Task<Receipt> GetReceiptAsync(Guid id, CancellationToken cancellationToken)
     {
         // TODO: breakdown to builder patter, GetReceipts.With...().With....()
-        var receipt = await _dbContext.Receipts
-            .Include(r => r.Items)
-            .Include(r => r.FileMetadata)
-            .Include(r => r.RawOcrResult)
+        var receipt = await _dbContext.GetReceiptQuery()
             .FirstOrDefaultAsync(receipt => receipt.Id == id, cancellationToken);
         
         Guard.Against.NotFound(id, receipt);
         
+        return receipt;
+    }
+    public async Task<Receipt> GetReceiptDetailsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var receipt = await _dbContext.GetReceiptQuery()
+            .Include(r => r.Items)
+            .ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+        Guard.Against.NotFound(id, receipt);
+
         return receipt;
     }
 

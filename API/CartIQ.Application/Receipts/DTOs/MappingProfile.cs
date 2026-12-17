@@ -15,7 +15,8 @@ public class MappingProfile : Profile
             .ForMember(dest => dest.TopItems, opt => opt.MapFrom<TopItemsResolver>())
             .ForMember(dest => dest.Category, opt => opt.MapFrom<CategoryResolver>())
             .ForMember(dest => dest.File, opt => opt.MapFrom<FileMetadataResolver>());
-        CreateMap<ReceiptItem, ReceiptItemDto>();
+        CreateMap<ReceiptItem, ReceiptItemDto>()
+            .ForMember(dest => dest.Product, opt => opt.MapFrom<ProductSummaryResolver>());
         CreateMap<Receipt, ReceiptDetailsDto>()
             .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.Items));
     }

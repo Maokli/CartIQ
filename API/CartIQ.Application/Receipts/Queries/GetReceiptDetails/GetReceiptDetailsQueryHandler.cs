@@ -18,7 +18,7 @@ public class GetReceiptDetailsQueryHandler : IRequestHandler<GetReceiptDetailsQu
     
     public async Task<Result<ReceiptDetailsDto>> Handle(GetReceiptDetailsQuery request, CancellationToken cancellationToken)
     {
-        var receiptFromDb = await _receiptsRepository.GetReceiptAsync(request.Id, cancellationToken);
+        var receiptFromDb = await _receiptsRepository.GetReceiptDetailsAsync(request.Id, cancellationToken);
         var receiptDetailsDto = _mapper.Map<ReceiptDetailsDto>(receiptFromDb);
         
         return Result<ReceiptDetailsDto>.Success(receiptDetailsDto);

@@ -8,6 +8,7 @@ public interface IReceiptsRepository
     Task<Receipt> AddEmptyAsync(Guid fileId, CancellationToken cancellationToken);
     Task<List<Receipt>> GetReceiptsAsync(int pageIndex, int pageSize, CancellationToken cancellationToken);
     Task<Receipt> GetReceiptAsync(Guid id, CancellationToken cancellationToken);
+    public Task<Receipt> GetReceiptDetailsAsync(Guid id, CancellationToken cancellationToken);
     Task<bool> DeleteReceiptAsync(Guid id, CancellationToken cancellationToken);
     Task<bool> UpdateReceiptAsync(Guid receiptId,
         string newMerchant,
