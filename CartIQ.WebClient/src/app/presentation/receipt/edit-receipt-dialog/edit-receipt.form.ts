@@ -1,16 +1,12 @@
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { ReceiptDetails } from '@domain/models/receipt/receiptDetails'; // adjust to your details type
-import { ReceiptItem } from '@domain/models/receipt/receiptItem';
+import { Product, ReceiptDetails } from '@domain/models/receipt/receiptDetails'; // adjust to your details type
+import { ReceiptItem } from '@domain/models/receipt/receiptDetails';
 import { parsePrice } from '@domain/services/receipts/receipt.edit';
 
-export type ItemGroup = FormGroup<{
-  id: FormControl<string | null>;
-  productName: FormControl<string>;
-  productPrice: FormControl<number | null>;
-}>;
+export type ItemGroup = ReturnType<typeof createItemGroup>
 
-export function createItemGroup(item?: ReceiptItem): ItemGroup {
+export function createItemGroup(item?: ReceiptItem) {
   return new FormGroup({
     id: new FormControl<string | null>(item?.id ?? null),
     productName: new FormControl(item?.productName ?? '', {
@@ -18,6 +14,7 @@ export function createItemGroup(item?: ReceiptItem): ItemGroup {
       validators: [Validators.required],
     }),
     productPrice: new FormControl<number | null>(parsePrice(item?.productPrice) ?? null),
+    product: new FormControl<Product | null>(item?.product ?? null),
   });
 }
 

@@ -1,10 +1,11 @@
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideImage, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideImage, lucidePlus, lucideSearch, lucideTrash2 } from '@ng-icons/lucide';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
@@ -22,6 +23,10 @@ import { ReceiptUseCase } from '@domain/useCases/receipt.usecase';
 import { ReceiptRepository } from '@domain/repositories/receipt.repository';
 import { ReceiptRepositoryImpl } from '@data/receipt/repositories/receiptImplementation.repository';
 import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
+import { NutrientBar } from '@presentation/shared/components/nutrient-bar/nutrient-bar';
+import { ToNutrientsPipe } from '../product-picker/to-nutrients-pipe';
+import { ProductPicker } from '../product-picker/product-picker';
+import { Product } from '@domain/models/receipt/receiptDetails';
 
 @Component({
   selector: 'app-edit-receipt-dialog',
@@ -38,22 +43,28 @@ import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
     ...HlmSeparatorImports,
     ...HlmEmptyImports,
     ...HlmTypographyImports,
-  ],
+    ...HlmBadgeImports, // NEW
+    NutrientBar, // NEW
+    ToNutrientsPipe, // NEW
+    ProductPicker,
+],
   providers: [
     EditReceiptStore,
     { provide: ReceiptRepository, useClass: ReceiptRepositoryImpl },
     { provide: ReceiptUseCase, useClass: ReceiptUseCaseImpl },
-    provideIcons({ lucideCircleAlert, lucideImage, lucidePlus, lucideTrash2 }),
+    provideIcons({ lucideCircleAlert, lucideImage, lucidePlus, lucideSearch, lucideTrash2 }),
   ],
   templateUrl: './edit-receipt-dialog.html',
 })
 export class EditReceiptDialog {
   private readonly dialogRef = inject<BrnDialogRef<boolean>>(BrnDialogRef);
-  private readonly context = injectBrnDialogContext<{ receiptId: string, fileName: string }>();
-
+  private readonly context = injectBrnDialogContext<{ receiptId: string; fileName: string }>();
 
   protected readonly store = inject(EditReceiptStore);
   protected readonly form = createEditReceiptForm();
+
+  /** Index of the row whose inline product search is open (one at a time). */
+  protected readonly pickerIndex = signal<number | null>(null);
 
   private readonly draft = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
@@ -61,6 +72,10 @@ export class EditReceiptDialog {
   );
 
   protected readonly total = computed(() => calculateTotal(this.draft().items));
+
+  protected readonly unlinkedCount = computed(
+    () => this.draft().items.filter((item) => !item.product).length,
+  );
 
   protected get items() {
     return this.form.controls.items;
@@ -70,7 +85,12 @@ export class EditReceiptDialog {
     // Fill the form once the receipt has loaded
     effect(() => {
       const details = this.store.details();
-      if (details) untracked(() => populateForm(this.form, details));
+      if (details) {
+        untracked(() => {
+          populateForm(this.form, details);
+          this.pickerIndex.set(null);
+        });
+      }
     });
 
     this.store.load(this.context.receiptId);
@@ -79,10 +99,23 @@ export class EditReceiptDialog {
 
   protected addItem(): void {
     this.items.push(createItemGroup());
+    this.pickerIndex.set(this.items.length - 1); // open the search straight away
   }
 
   protected removeItem(index: number): void {
     this.items.removeAt(index);
+    this.pickerIndex.set(null); // indexes shift after removal
+  }
+
+  protected togglePicker(index: number): void {
+    this.pickerIndex.update((current) => (current === index ? null : index));
+  }
+
+  protected assignProduct(index: number, product: Product): void {
+    const control = this.items.at(index).controls.product;
+    control.setValue(product);
+    control.markAsDirty();
+    this.pickerIndex.set(null);
   }
 
   protected save(): void {

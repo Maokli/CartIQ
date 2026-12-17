@@ -1,6 +1,6 @@
 <hlm-dialog-header>
   <h3 hlmDialogTitle>Receipt details</h3>
-  <p hlmDialogDescription>Review and correct the extracted information.</p>
+  <p hlmDialogDescription>Review the extracted items and check which product each one is linked to.</p>
 </hlm-dialog-header>
 
 @if (store.loading()) {
@@ -8,8 +8,8 @@
     <hlm-spinner class="text-4xl" />
   </div>
 } @else {
-  <form [formGroup]="form" class="grid gap-6 py-2 md:grid-cols-2" (ngSubmit)="save()">
-    <!-- Image -->
+  <form [formGroup]="form" class="grid gap-6 py-2 md:grid-cols-[18rem_1fr]" (ngSubmit)="save()">
+    <!-- Image (unchanged) -->
     <div [hlmAspectRatio]="3 / 4" class="relative mx-auto w-full max-w-sm overflow-hidden rounded-lg">
       @if (store.imageUrl(); as url) {
         <img
@@ -37,7 +37,7 @@
     </div>
 
     <!-- Fields -->
-    <div class="flex flex-col gap-4">
+    <div class="flex min-w-0 flex-col gap-4">
       <div class="grid grid-cols-[1fr_6rem] gap-3">
         <div class="grid gap-2">
           <label hlmLabel for="merchant">Merchant</label>
@@ -51,36 +51,93 @@
 
       <hlm-separator />
 
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <span hlmLarge>Items</span>
-        <button hlmBtn type="button" variant="outline" size="sm" (click)="addItem()">
-          <ng-icon name="lucidePlus" />
-          Add item
-        </button>
+        <div class="flex items-center gap-3">
+          <span hlmMuted class="text-xs">
+            {{ unlinkedCount() ? unlinkedCount() + ' without a product' : 'All items linked' }}
+          </span>
+          <button hlmBtn type="button" variant="outline" size="sm" (click)="addItem()">
+            <ng-icon name="lucidePlus" />
+            Add item
+          </button>
+        </div>
       </div>
 
-      <div class="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1" formArrayName="items">
+      <div class="flex max-h-[28rem] flex-col gap-2 overflow-y-auto pr-1" formArrayName="items">
         @for (item of items.controls; track item; let i = $index) {
-          <div class="grid grid-cols-[1fr_6rem_auto] items-center gap-2" [formGroupName]="i">
-            <input hlmInput formControlName="productName" placeholder="Product name" />
-            <input
-              hlmInput
-              formControlName="productPrice"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-            />
-            <button
-              hlmBtn
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove item"
-              (click)="removeItem(i)"
-            >
-              <ng-icon name="lucideTrash2" />
-            </button>
+          @let product = item.controls.product.value;
+          <div
+            class="flex flex-col gap-2 rounded-lg border p-2.5"
+            [class.border-dashed]="!product"
+            [class.border-ring]="pickerIndex() === i"
+            [formGroupName]="i"
+          >
+            <!-- Row 1: extracted text + price -->
+            <div class="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
+              <input hlmInput formControlName="productName" placeholder="Receipt text" aria-label="Receipt text" />
+              <input
+                hlmInput
+                formControlName="productPrice"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                aria-label="Price"
+              />
+              <button
+                hlmBtn
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Remove item"
+                (click)="removeItem(i)"
+              >
+                <ng-icon name="lucideTrash2" />
+              </button>
+            </div>
+
+            <!-- Row 2: linked product or empty state -->
+            @if (product) {
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted px-2.5 py-2">
+                <div class="min-w-0 flex-1 basis-40">
+                  <p class="truncate text-sm font-medium">{{ product.name }}</p>
+                  @if (product.brand) {
+                    <p hlmMuted class="truncate text-xs">{{ product.brand }}</p>
+                  }
+                </div>
+
+                @if (product.nutrition | toNutrients; as nutrition) {
+                  <app-nutrient-bar [nutrients]="nutrition" />
+                } @else {
+                  <span hlmBadge variant="outline">No nutrition data</span>
+                }
+
+                <button hlmBtn type="button" variant="outline" size="sm" (click)="togglePicker(i)">
+                  {{ pickerIndex() === i ? 'Close' : 'Change' }}
+                </button>
+              </div>
+            } @else {
+              <div
+                class="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-2.5 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+              >
+                <span>No product linked. Nutrition isn't counted.</span>
+                <button hlmBtn type="button" variant="outline" size="sm" (click)="togglePicker(i)">
+                  <ng-icon name="lucideSearch" />
+                  {{ pickerIndex() === i ? 'Close' : 'Find product' }}
+                </button>
+              </div>
+            }
+
+            <!-- Row 3: inline search -->
+            @if (pickerIndex() === i) {
+              <app-product-picker
+                [initialQuery]="item.controls.productName.value"
+                [currentId]="product?.id ?? null"
+                (picked)="assignProduct(i, $event)"
+                (closed)="pickerIndex.set(null)"
+              />
+            }
           </div>
         } @empty {
           <p hlmMuted>No items. Use "Add item" to create one.</p>
