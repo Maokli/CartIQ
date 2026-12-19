@@ -58,8 +58,10 @@ public class EnrichProductCommandHandler: IRequestHandler<EnrichProductCommand, 
             result.ProductEnrichmentResults.Add((receiptItem.Id, enrichmentResult));
             
             if(enrichmentResult != default)
-                productsToAdd.Add(enrichmentResult);
+                productsToAdd.AddRange(candidateProducts);
         }
+        
+        // Persist entire search result
         await _productsRepository.AddProductsAsync(productsToAdd, cancellationToken);
         _logger.LogInformation("Products persisted successfully");
 
