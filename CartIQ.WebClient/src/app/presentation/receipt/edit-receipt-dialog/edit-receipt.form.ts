@@ -2,19 +2,16 @@ import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 
 import { Product, ReceiptDetails } from '@domain/models/receipt/receiptDetails'; // adjust to your details type
 import { ReceiptItem } from '@domain/models/receipt/receiptDetails';
-import { parsePrice } from '@domain/services/receipts/receipt.edit';
 
 export type ItemGroup = ReturnType<typeof createItemGroup>
 
 export function createItemGroup(item?: ReceiptItem) {
   return new FormGroup({
     id: new FormControl<string | null>(item?.id ?? null),
-    productName: new FormControl(item?.productName ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    productPrice: new FormControl<number | null>(parsePrice(item?.productPrice) ?? null),
-    product: new FormControl<Product | null>(item?.product ?? null),
+    productName: new FormControl(item?.productName ?? '', { nonNullable: true, validators: [Validators.required] }),
+    productPrice: new FormControl<number | string>(item?.productPrice ?? '', { nonNullable: true }),
+    // Required: the form is invalid until every item has a product.
+    product: new FormControl<Product | null>(item?.product ?? null, { validators: [Validators.required] }),
   });
 }
 

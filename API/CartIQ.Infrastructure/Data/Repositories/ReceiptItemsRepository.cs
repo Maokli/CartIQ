@@ -55,23 +55,24 @@ public class ReceiptItemsRepository : IReceiptItemsRepository
         
         return receiptItems;
     }
-
-    public async Task<List<ReceiptItem>> UpdateReceiptItemsAsync(IReadOnlyCollection<ReceiptItem> receiptItems, CancellationToken cancellationToken)
+    
+    public async Task<ReceiptItem?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        var ids = receiptItems.Select(item => item.Id).ToList();
-        var receiptItemsInDb = await GetReceiptItemsAsync(ids, cancellationToken);
+        return await _dbContext.ReceiptItems
+            .FirstOrDefaultAsync(receiptItem => receiptItem.Id == id, cancellationToken);
+    }
 
-        foreach (var receiptItemInDb in receiptItemsInDb)
+    public async Task UpdateReceiptItemAsync(ReceiptItem receiptItem, CancellationToken cancellationToken)
+    {
+        Guard.Against.Null(receiptItem, nameof(receiptItem));
+
+        // Tracked entities (e.g. loaded via GetByIdAsync) are already change-tracked.
+        // Only attach/mark as modified when the instance came from outside this context.
+        if (_dbContext.Entry(receiptItem).State == EntityState.Detached)
         {
-            var receiptItem = receiptItems.First(receiptItem => receiptItem.Id == receiptItemInDb.Id);
-            receiptItemInDb.ProductId = receiptItem.ProductId;
-            receiptItemInDb.ProductName = receiptItem.ProductName;
-            receiptItemInDb.ProductPrice = receiptItem.ProductPrice;
-            
-            _dbContext.ReceiptItems.Update(receiptItemInDb);
+            _dbContext.ReceiptItems.Update(receiptItem);
         }
-        
+
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return receiptItemsInDb;
     }
 }

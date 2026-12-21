@@ -22,16 +22,16 @@ public sealed class OpenFoodFactsProductSearchClient : IProductsSearchClient
 
     public OpenFoodFactsProductSearchClient(OpenFoodFactsHttpClient client) => _client = client;
 
-    public async Task<IReadOnlyList<Product>> SearchAsync(
-        string productName,
-        CancellationToken cancellationToken,
-        int maxResults = 5)
+    public async Task<IReadOnlyList<Product>> SearchAsync(string productName,
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken)
     {
         var searchTerm = ToSearchTerm(productName);
         if (searchTerm is null)
             return Array.Empty<Product>();
 
-        return await _client.SearchProductsAsync(searchTerm, maxResults, cancellationToken).ConfigureAwait(false);
+        return await _client.SearchProductsAsync(searchTerm, pageIndex, pageSize, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

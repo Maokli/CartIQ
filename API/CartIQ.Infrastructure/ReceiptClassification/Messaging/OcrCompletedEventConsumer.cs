@@ -6,12 +6,11 @@ using CartIQ.Application.ReceiptClassification.DTOs;
 using CartIQ.Application.Receipts.Commands.UpdateReceipt;
 using CartIQ.Application.Receipts.DTOs;
 using CartIQ.Domain.Enums;
-using CartIQ.Infrastructure.FileUpload.Messaging;
 using CartIQ.Infrastructure.OCR.Messaging;
 using MassTransit;
 using MediatR;
 using Microsoft.Extensions.Logging;
-using ReceiptItemDto = CartIQ.Application.Receipts.DTOs.ReceiptItemDto;
+using ReceiptItemDto = CartIQ.Application.Receipts.Commands.UpdateReceipt.ReceiptItemDto;
 
 namespace CartIQ.Infrastructure.ReceiptClassification.Messaging;
 
@@ -68,6 +67,7 @@ public class OcrCompletedEventConsumer : IConsumer<OcrCompletedEvent>
                 }
             ).ToList(),
             ItemsToDelete = [],
+            ItemsToUpdate = []
         };
     }
 }

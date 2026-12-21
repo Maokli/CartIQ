@@ -70,7 +70,6 @@
           <div
             class="flex flex-col gap-2 rounded-lg border p-2.5"
             [class.border-dashed]="!product"
-            [class.border-ring]="pickerIndex() === i"
             [formGroupName]="i"
           >
             <!-- Row 1: extracted text + price -->
@@ -97,47 +96,12 @@
               </button>
             </div>
 
-            <!-- Row 2: linked product or empty state -->
-            @if (product) {
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted px-2.5 py-2">
-                <div class="min-w-0 flex-1 basis-40">
-                  <p class="truncate text-sm font-medium">{{ product.name }}</p>
-                  @if (product.brand) {
-                    <p hlmMuted class="truncate text-xs">{{ product.brand }}</p>
-                  }
-                </div>
-
-                @if (product.nutrition | toNutrients; as nutrition) {
-                  <app-nutrient-bar [nutrients]="nutrition" />
-                } @else {
-                  <span hlmBadge variant="outline">No nutrition data</span>
-                }
-
-                <button hlmBtn type="button" variant="outline" size="sm" (click)="togglePicker(i)">
-                  {{ pickerIndex() === i ? 'Close' : 'Change' }}
-                </button>
-              </div>
-            } @else {
-              <div
-                class="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-2.5 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-              >
-                <span>No product linked. Nutrition isn't counted.</span>
-                <button hlmBtn type="button" variant="outline" size="sm" (click)="togglePicker(i)">
-                  <ng-icon name="lucideSearch" />
-                  {{ pickerIndex() === i ? 'Close' : 'Find product' }}
-                </button>
-              </div>
-            }
-
-            <!-- Row 3: inline search -->
-            @if (pickerIndex() === i) {
-              <app-product-picker
-                [initialQuery]="item.controls.productName.value"
-                [currentId]="product?.id ?? null"
-                (picked)="assignProduct(i, $event)"
-                (closed)="pickerIndex.set(null)"
-              />
-            }
+            <!-- Row 2: linked product + search (self-contained) -->
+            <app-product-picker
+              [searchHint]="item.controls.productName.value"
+              [product]="product"
+              (productChange)="assignProduct(i, $event)"
+            />
           </div>
         } @empty {
           <p hlmMuted>No items. Use "Add item" to create one.</p>
@@ -163,10 +127,13 @@
 }
 
 <hlm-dialog-footer>
+  @if (unlinkedCount() > 0) {
+    <span hlmMuted class="text-xs sm:mr-auto sm:self-center">Link a product to every item to save.</span>
+  }
   <button hlmBtn variant="outline" type="button" [disabled]="store.saving()" (click)="cancel()">
     Cancel
   </button>
-  <button hlmBtn type="button" [disabled]="store.loading() || store.saving() || form.invalid" (click)="save()">
+  <button hlmBtn type="button" [disabled]="store.loading() || store.saving() || form.invalid || !canSave()" (click)="save()">
     @if (store.saving()) {
       <hlm-spinner />
       Saving

@@ -8,6 +8,13 @@ public interface IProductsRepository
 
     public Task<List<Product>> GetProductsByNameAsync(
         string name,
-        CancellationToken cancellationToken,
-        int? maxResults = null);
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken);
+
+    Task<int> CountProductsByNameAsync(string name, CancellationToken cancellationToken);
+    
+    Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
+    
+    Task<List<Product>> GetProductsByBarcodesAsync(IReadOnlyCollection<string> barcodes, CancellationToken cancellationToken);
 }

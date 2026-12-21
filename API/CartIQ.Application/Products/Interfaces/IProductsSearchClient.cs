@@ -9,6 +9,7 @@ public interface IProductsSearchClient
 {
     Task<IReadOnlyList<Product>> SearchAsync(
         string productName,
-        CancellationToken cancellationToken,
-        int maxResults = 5);
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken);
 }

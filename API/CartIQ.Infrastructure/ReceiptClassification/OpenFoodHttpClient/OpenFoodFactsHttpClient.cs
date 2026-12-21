@@ -72,14 +72,12 @@ public sealed class OpenFoodFactsHttpClient
     /// <param name="maxResults">Requested page size (1-100). The result can be shorter after filtering.</param>
     public async Task<IReadOnlyList<Product>> SearchProductsAsync(
         string name,
-        int maxResults = 10,
+        int pageIndex,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(maxResults, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxResults, 100);
-
         var response = await SearchByNameAsync(
-            name, page: 1, pageSize: maxResults,
+            name, page: pageIndex, pageSize: pageSize,
             fields: OpenFoodFactsProductMapper.RequiredFields,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -98,8 +96,8 @@ public sealed class OpenFoodFactsHttpClient
     /// <param name="fields">Optional field whitelist (e.g. "code","product_name"). Null returns the full product; limiting it is lighter on OFF's servers.</param>
     public async Task<ProductSearchResponse> SearchByNameAsync(
         string name,
-        int page = 1,
-        int pageSize = 24,
+        int page,
+        int pageSize,
         IEnumerable<string>? fields = null,
         CancellationToken cancellationToken = default)
     {

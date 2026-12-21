@@ -13,7 +13,8 @@ public interface IReceiptsRepository
     Task<bool> UpdateReceiptAsync(Guid receiptId,
         string newMerchant,
         string newCurrency,
-        IReadOnlyList<Guid> itemIdsToDelete, 
-        IReadOnlyList<ReceiptItem> itemsToAdd, 
+        IReadOnlyList<Guid> itemIdsToDelete,
+        IReadOnlyList<ReceiptItem> itemsToAdd,
+        IReadOnlyList<ReceiptItem> itemsToUpdate,
         CancellationToken cancellationToken);
 }

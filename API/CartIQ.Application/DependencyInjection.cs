@@ -1,6 +1,8 @@
 using System.Reflection;
 using CartIQ.Application.Common.Behaviors;
 using CartIQ.Application.Files;
+using CartIQ.Application.Products.Implementations;
+using CartIQ.Application.Products.Interfaces;
 using CartIQ.Application.Realtime.ReceiptState;
 using CartIQ.Application.Realtime.ReceiptState.Interfaces;
 using CartIQ.Application.ReceiptClassification;
@@ -33,6 +35,7 @@ public static class DependencyInjection
         //builder.Services.AddScoped<IReceiptClassificationService, OllamaReceiptClassificationService>();
         builder.Services.AddScoped<IReceiptClassificationService, FakeReceiptClassificationService>();
         builder.Services.AddScoped<IProductsRetrieveService, ProductsRetrieveService>();
+        builder.Services.AddScoped<IProductsResolver, ProductsResolver>();
     }
     
     /// <summary>

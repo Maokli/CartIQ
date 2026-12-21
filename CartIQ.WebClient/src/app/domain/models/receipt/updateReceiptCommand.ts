@@ -6,4 +6,5 @@ export interface UpdateReceiptCommand {
   currency: string;
   itemsToDelete?: ReceiptItem[];
   itemsToAdd?: ReceiptItem[];
+  itemsToUpdate?: ReceiptItem[];
 }

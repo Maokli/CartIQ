@@ -2,10 +2,9 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideImage, lucidePlus, lucideSearch, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideImage, lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
-import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
@@ -23,10 +22,25 @@ import { ReceiptUseCase } from '@domain/useCases/receipt.usecase';
 import { ReceiptRepository } from '@domain/repositories/receipt.repository';
 import { ReceiptRepositoryImpl } from '@data/receipt/repositories/receiptImplementation.repository';
 import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
-import { NutrientBar } from '@presentation/shared/components/nutrient-bar/nutrient-bar';
-import { ToNutrientsPipe } from '../product-picker/to-nutrients-pipe';
 import { ProductPicker } from '../product-picker/product-picker';
 import { Product } from '@domain/models/receipt/receiptDetails';
+
+/**
+ * What counts as "a change" for enabling Save. Includes the linked product id, so
+ * assigning or reassigning a product counts, and putting it back to the original does not.
+ */
+type Draft = ReturnType<ReturnType<typeof createEditReceiptForm>['getRawValue']>;
+const snapshot = (v: Draft): string =>
+  JSON.stringify({
+    merchant: v.merchant ?? '',
+    currency: v.currency ?? '',
+    items: v.items.map((i) => ({
+      id: i.id ?? null,
+      productName: i.productName ?? '',
+      productPrice: String(i.productPrice ?? ''),
+      productId: i.product?.id ?? null,
+    })),
+  });
 
 @Component({
   selector: 'app-edit-receipt-dialog',
@@ -43,16 +57,13 @@ import { Product } from '@domain/models/receipt/receiptDetails';
     ...HlmSeparatorImports,
     ...HlmEmptyImports,
     ...HlmTypographyImports,
-    ...HlmBadgeImports, // NEW
-    NutrientBar, // NEW
-    ToNutrientsPipe, // NEW
     ProductPicker,
-],
+  ],
   providers: [
     EditReceiptStore,
     { provide: ReceiptRepository, useClass: ReceiptRepositoryImpl },
     { provide: ReceiptUseCase, useClass: ReceiptUseCaseImpl },
-    provideIcons({ lucideCircleAlert, lucideImage, lucidePlus, lucideSearch, lucideTrash2 }),
+    provideIcons({ lucideCircleAlert, lucideImage, lucidePlus, lucideTrash2 }),
   ],
   templateUrl: './edit-receipt-dialog.html',
 })
@@ -63,9 +74,6 @@ export class EditReceiptDialog {
   protected readonly store = inject(EditReceiptStore);
   protected readonly form = createEditReceiptForm();
 
-  /** Index of the row whose inline product search is open (one at a time). */
-  protected readonly pickerIndex = signal<number | null>(null);
-
   private readonly draft = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
@@ -73,9 +81,21 @@ export class EditReceiptDialog {
 
   protected readonly total = computed(() => calculateTotal(this.draft().items));
 
+  /** Snapshot of the form right after it was populated from the server. */
+  private readonly baseline = signal<string | null>(null);
+
+  protected readonly hasChanges = computed(() => {
+    const base = this.baseline();
+    return base !== null && snapshot(this.draft()) !== base;
+  });
+
+  // NEW: drives the "N without a product" header and the Save guard
   protected readonly unlinkedCount = computed(
     () => this.draft().items.filter((item) => !item.product).length,
   );
+
+  /** Save needs real changes and a product on every item. */
+  protected readonly canSave = computed(() => this.hasChanges() && this.unlinkedCount() === 0);
 
   protected get items() {
     return this.form.controls.items;
@@ -88,7 +108,7 @@ export class EditReceiptDialog {
       if (details) {
         untracked(() => {
           populateForm(this.form, details);
-          this.pickerIndex.set(null);
+          this.baseline.set(snapshot(this.form.getRawValue()));
         });
       }
     });
@@ -99,27 +119,20 @@ export class EditReceiptDialog {
 
   protected addItem(): void {
     this.items.push(createItemGroup());
-    this.pickerIndex.set(this.items.length - 1); // open the search straight away
   }
 
   protected removeItem(index: number): void {
     this.items.removeAt(index);
-    this.pickerIndex.set(null); // indexes shift after removal
   }
 
-  protected togglePicker(index: number): void {
-    this.pickerIndex.update((current) => (current === index ? null : index));
-  }
-
-  protected assignProduct(index: number, product: Product): void {
+  protected assignProduct(index: number, product: Product | null): void {
     const control = this.items.at(index).controls.product;
     control.setValue(product);
-    control.markAsDirty();
-    this.pickerIndex.set(null);
+    control.markAsDirty(); // an assignment makes the form dirty
   }
 
   protected save(): void {
-    if (this.form.invalid || this.store.saving()) {
+    if (this.form.invalid || this.store.saving() || !this.canSave()) {
       this.form.markAllAsTouched();
       return;
     }

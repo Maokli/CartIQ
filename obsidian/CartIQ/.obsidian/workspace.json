@@ -194,10 +194,10 @@
   },
   "active": "d99481f9bd2bc81b",
   "lastOpenFiles": [
-    "Boards/Product Roadmap.md",
     "Epics/Product Catalog & Open Food Facts.md",
-    "Epics/Rich Domain Model.md",
     "Boards/Current Sprint.md",
+    "Boards/Product Roadmap.md",
+    "Epics/Rich Domain Model.md",
     "Epics/Modular Monolith.md",
     "Epics/Insights & Signals Dashboard.md",
     "Epics/Foundation Hardening.md",

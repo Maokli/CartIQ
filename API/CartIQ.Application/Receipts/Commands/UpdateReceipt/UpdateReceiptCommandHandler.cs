@@ -29,6 +29,24 @@ public class UpdateReceiptCommandHandler : IRequestHandler<UpdateReceiptCommand,
                     productPrice: i.ProductPrice
                 )
                 {
+                    ProductId = i.Product?.Id,
+                    // TODO: fix ugly meess
+                    CreatedBy = "louay",
+                    Created =  DateTime.UtcNow,
+                    LastModifiedBy = "louay",
+                    LastModified =  DateTime.UtcNow,
+                }
+            )
+            .ToList();
+        var itemsToUpdate = request.ItemsToUpdate
+            .Select(i =>
+                new ReceiptItem(receiptId: request.Id,
+                    productName: i.ProductName,
+                    productPrice: i.ProductPrice
+                )
+                {
+                    Id =  i.Id,
+                    ProductId = i.Product?.Id,
                     // TODO: fix ugly meess
                     CreatedBy = "louay",
                     Created =  DateTime.UtcNow,
@@ -46,6 +64,7 @@ public class UpdateReceiptCommandHandler : IRequestHandler<UpdateReceiptCommand,
             newMerchant: request.Merchant,
             itemIdsToDelete: itemIdsToDelete,
             itemsToAdd: itemsToAdd,
+            itemsToUpdate: itemsToUpdate,
             cancellationToken: cancellationToken
         );
         

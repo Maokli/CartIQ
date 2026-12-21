@@ -1,59 +1,40 @@
-<div class="flex items-center gap-2">
-      <div class="relative flex-1">
-        <ng-icon
-          name="lucideSearch"
-          class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          #search
-          hlmInput
-          type="search"
-          class="pl-8"
-          placeholder="Search by name, brand or barcode"
-          aria-label="Search products"
-          [value]="query()"
-          (input)="query.set(search.value)"
-        />
-      </div>
-      <button hlmBtn type="button" variant="ghost" size="icon" aria-label="Close search" (click)="closed.emit()">
-        <ng-icon name="lucideX" />
-      </button>
-    </div>
 
-    <div class="flex max-h-52 flex-col overflow-y-auto" role="listbox" aria-label="Matching products">
-      @let s = state();
-      @if (s.loading) {
-        <div class="flex justify-center py-4"><hlm-spinner /></div>
-      } @else if (s.error) {
-        <p class="p-2 text-sm text-destructive">Search failed. Try again.</p>
-      } @else if (query().trim().length < 2) {
-        <p class="p-2 text-sm text-muted-foreground">Type at least 2 characters.</p>
-      } @else if (!s.items.length) {
-        <p class="p-2 text-sm text-muted-foreground">No products found for "{{ query().trim() }}".</p>
-      } @else {
-        @for (p of s.items; track p.id) {
-          <button
-            hlmBtn
-            type="button"
-            variant="ghost"
-            role="option"
-            class="h-auto justify-start gap-3 px-2 py-2 text-left"
-            [class.bg-muted]="p.id === currentId()"
-            [attr.aria-selected]="p.id === currentId()"
-            (click)="picked.emit(p)"
-          >
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium">{{ p.name }}</span>
-              <span class="block truncate text-xs font-normal text-muted-foreground">
-                {{ p.brand ?? 'Unknown brand' }}@if (p.barcode) { · {{ p.barcode }} }
-              </span>
-            </span>
-            @if (p.nutrition | toNutrients; as n) {
-              <app-nutrient-bar [nutrients]="n" />
-            } @else {
-              <span hlmBadge variant="outline">No nutrition data</span>
-            }
-          </button>
+    @if (product(); as p) {
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted px-2.5 py-2">
+        <div class="min-w-0 flex-1 basis-40">
+          <p class="truncate text-sm font-medium">{{ p.name }}</p>
+          @if (p.brand) {
+            <p hlmMuted class="truncate text-xs">{{ p.brand }}</p>
+          }
+        </div>
+
+        @if (p.nutrition | toNutrients; as nutrition) {
+          <app-nutrient-bar [nutrients]="nutrition" />
+        } @else {
+          <span hlmBadge variant="outline">No nutrition data</span>
         }
-      }
-    </div>
+
+        <button hlmBtn type="button" variant="outline" size="sm" (click)="toggle()">
+          {{ open() ? 'Close' : 'Change' }}
+        </button>
+      </div>
+    } @else {
+      <div
+        class="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-2.5 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+      >
+        <span>No product linked. Choose one to save.</span>
+        <button hlmBtn type="button" variant="outline" size="sm" (click)="toggle()">
+          <ng-icon name="lucideSearch" />
+          {{ open() ? 'Close' : 'Find product' }}
+        </button>
+      </div>
+    }
+
+    @if (open()) {
+      <app-product-search
+        [initialQuery]="searchHint()"
+        [currentId]="product()?.id ?? null"
+        (picked)="select($event)"
+        (closed)="open.set(false)"
+      />
+    }

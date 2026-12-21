@@ -1,5 +1,7 @@
 using Ardalis.GuardClauses;
 using CartIQ.Application.Common.Interfaces;
+using CartIQ.Application.Products.Commands;
+using CartIQ.Application.Products.Queries;
 using CartIQ.Application.ReceiptClassification.Commands.ClassifyReceipt;
 using CartIQ.Application.ReceiptClassification.DTOs;
 using CartIQ.Application.ReceiptClassification.Interfaces;
@@ -13,22 +15,19 @@ namespace CartIQ.Application.ReceiptClassification.Commands.EnrichProduct;
 public class EnrichProductCommandHandler: IRequestHandler<EnrichProductCommand, ProductEnrichmentResultDto>
 {
     private readonly ILogger<EnrichProductCommandHandler> _logger;
-    private readonly IProductsRetrieveService _productsRetrieveService;
     private readonly IReceiptsRepository _receiptsRepository;
     private readonly IReceiptItemsRepository _receiptItemsRepository;
-    private readonly IProductsRepository _productsRepository;
+    private readonly ISender _sender;
 
     public EnrichProductCommandHandler(ILogger<EnrichProductCommandHandler> logger,
-        IProductsRetrieveService productsRetrieveService,
         IReceiptsRepository receiptsRepository,
         IReceiptItemsRepository receiptItemsRepository,
-        IProductsRepository productsRepository)
+        ISender sender)
     {
         _logger = logger;
-        _productsRetrieveService = productsRetrieveService;
         _receiptsRepository = receiptsRepository;
         _receiptItemsRepository = receiptItemsRepository;
-        _productsRepository = productsRepository;
+        _sender = sender;
     }
     
     public async Task<ProductEnrichmentResultDto> Handle(EnrichProductCommand request, CancellationToken cancellationToken)
@@ -45,33 +44,38 @@ public class EnrichProductCommandHandler: IRequestHandler<EnrichProductCommand, 
         return enrichmentResult;
     }
 
-    private async Task<ProductEnrichmentResultDto> EnrichItems(IReadOnlyCollection<ReceiptItem> receiptItems,
-        CancellationToken cancellationToken)
+    private async Task<ProductEnrichmentResultDto> EnrichItems(
+        IReadOnlyCollection<ReceiptItem> receiptItems, CancellationToken cancellationToken)
     {
         var result = new ProductEnrichmentResultDto();
-        var productsToAdd = new List<Product>();
 
         foreach (var receiptItem in receiptItems)
         {
-            var candidateProducts = await _productsRetrieveService.RetrieveAsync(receiptItem.ProductName, cancellationToken: cancellationToken);
-            var enrichmentResult = candidateProducts.FirstOrDefault();
-            result.ProductEnrichmentResults.Add((receiptItem.Id, enrichmentResult));
-            
-            if(enrichmentResult != default)
-                productsToAdd.AddRange(candidateProducts);
-        }
-        
-        // Persist entire search result
-        await _productsRepository.AddProductsAsync(productsToAdd, cancellationToken);
-        _logger.LogInformation("Products persisted successfully");
+            var searchResult = await _sender.Send(
+                new SearchProductsQuery(searchTerm: receiptItem.ProductName, pageIndex: 1, pageSize: 1),
+                cancellationToken);
 
-        foreach (var productEnrichmentResult in result.ProductEnrichmentResults)
-        {
-            var receiptItem = receiptItems.First(item => item.Id == productEnrichmentResult.itemId);
-            receiptItem.ProductId = productEnrichmentResult.classificationResult?.Id;
+            var product = searchResult.ResultItem.FirstOrDefault();
+            if (product == null)
+                continue;
+            
+            var assignResult = await _sender.Send(
+                new AssignProductToReceiptItemCommand(product.Id, receiptItem.Id),
+                cancellationToken);
+
+            if (!assignResult.IsSuccess)
+            {
+                _logger.LogWarning("Could not assign product {ProductId} to receipt item {ReceiptItemId}: {Error}",
+                    product.Id, receiptItem.Id, assignResult.Error);
+                continue;
+            }
+            
+            result.ProductEnrichmentResults.Add((receiptItem.Id, product.Id));
+            receiptItem.ProductId = product.Id;
         }
-        await _receiptItemsRepository.UpdateReceiptItemsAsync(receiptItems, cancellationToken);
+
         _logger.LogInformation("Receipt Items persisted successfully");
+
         return result;
     }
 }
