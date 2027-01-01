@@ -11,20 +11,17 @@
             "id": "d99481f9bd2bc81b",
             "type": "leaf",
             "state": {
-              "type": "kanban",
+              "type": "markdown",
               "state": {
-                "file": "Boards/Current Sprint.md",
-                "kanbanViewState": {
-                  "kanban-plugin": "board",
-                  "list-collapse": [
-                    false,
-                    false,
-                    false
-                  ]
-                }
+                "file": "Epics/Rich Domain Model.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
-              "icon": "lucide-trello",
-              "title": "Current Sprint"
+              "icon": "lucide-file",
+              "title": "Rich Domain Model"
             }
           }
         ]
@@ -195,13 +192,13 @@
   "active": "d99481f9bd2bc81b",
   "lastOpenFiles": [
     "Epics/Product Catalog & Open Food Facts.md",
-    "Boards/Current Sprint.md",
-    "Boards/Product Roadmap.md",
-    "Epics/Rich Domain Model.md",
-    "Epics/Modular Monolith.md",
+    "Epics/Local LLM Receipt Parsing.md",
     "Epics/Insights & Signals Dashboard.md",
     "Epics/Foundation Hardening.md",
-    "Epics/Local LLM Receipt Parsing.md",
+    "Boards/Product Roadmap.md",
+    "Boards/Current Sprint.md",
+    "Epics/Modular Monolith.md",
+    "Epics/Rich Domain Model.md",
     "Epics/Microservices Extraction.md",
     "Epics/Testing Pyramid.md",
     "Epics",

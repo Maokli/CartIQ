@@ -6,8 +6,6 @@ kanban-plugin: board
 
 ## 📥 To Do
 
-- [ ] Learning loop: manual assignments become ProductMappings [[Product Catalog & Open Food Facts]]
-- [ ] Seed staple categories + products (chicken, skyr, tuna, rice…) [[Product Catalog & Open Food Facts]]
 
 
 ## 🚧 In Progress
@@ -16,6 +14,7 @@ kanban-plugin: board
 
 ## ✅ Done
 
+- [ ] Learning loop: manual assignments become ProductMappings [[Product Catalog & Open Food Facts]]
 - [ ] Fix bugs: updating receipt item should patch not recreate!
 - [ ] Angular: macros per item + receipt totals (extend nutrient-bar) [[Product Catalog & Open Food Facts]]
 - [ ] Angular: assign product/category UI with OFF search [[Product Catalog & Open Food Facts]]
