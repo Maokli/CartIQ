@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CartIQ.Infrastructure.Data.Repositories.Shared;
 
-public static class ProductQueries
+public static class ProductMappingQueries
 {
     public static IQueryable<Product> GetProductByName(this ApplicationDbContext dbContext, string productName)
     {

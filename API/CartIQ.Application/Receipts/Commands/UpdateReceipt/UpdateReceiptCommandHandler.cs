@@ -1,6 +1,7 @@
 using AutoMapper;
 using CartIQ.Application.Common.Interfaces;
 using CartIQ.Application.Common.Models;
+using CartIQ.Application.Products.Commands.AddProductMappings;
 using CartIQ.Application.Receipts.DTOs;
 using CartIQ.Domain.Entities;
 using MediatR;
@@ -22,39 +23,8 @@ public class UpdateReceiptCommandHandler : IRequestHandler<UpdateReceiptCommand,
     public async Task<Result<bool>> Handle(UpdateReceiptCommand request, CancellationToken cancellationToken)
     {
         var itemIdsToDelete = request.ItemsToDelete.Select(i => i.Id).ToList();
-        var itemsToAdd = request.ItemsToAdd
-            .Select(i =>
-                new ReceiptItem(receiptId: request.Id,
-                    productName: i.ProductName,
-                    productPrice: i.ProductPrice
-                )
-                {
-                    ProductId = i.Product?.Id,
-                    // TODO: fix ugly meess
-                    CreatedBy = "louay",
-                    Created =  DateTime.UtcNow,
-                    LastModifiedBy = "louay",
-                    LastModified =  DateTime.UtcNow,
-                }
-            )
-            .ToList();
-        var itemsToUpdate = request.ItemsToUpdate
-            .Select(i =>
-                new ReceiptItem(receiptId: request.Id,
-                    productName: i.ProductName,
-                    productPrice: i.ProductPrice
-                )
-                {
-                    Id =  i.Id,
-                    ProductId = i.Product?.Id,
-                    // TODO: fix ugly meess
-                    CreatedBy = "louay",
-                    Created =  DateTime.UtcNow,
-                    LastModifiedBy = "louay",
-                    LastModified =  DateTime.UtcNow,
-                }
-            )
-            .ToList();
+        var itemsToAdd = ToReceiptItem(request.ItemsToAdd, request.Id);
+        var itemsToUpdate = ToReceiptItem(request.ItemsToUpdate, request.Id);
         
         _logger.LogInformation($"Updating receipt {request.Id}");
         _logger.LogDebug($"Updating receipt {request}");
@@ -69,5 +39,27 @@ public class UpdateReceiptCommandHandler : IRequestHandler<UpdateReceiptCommand,
         );
         
         return Result<bool>.Success(isSuccess);
+    }
+
+
+    private List<ReceiptItem> ToReceiptItem(IEnumerable<ReceiptItemDto> receiptItemDtos, Guid receiptId)
+    {
+        return receiptItemDtos
+            .Select(i =>
+                new ReceiptItem(receiptId: receiptId,
+                    productName: i.ProductName,
+                    productPrice: i.ProductPrice
+                )
+                {
+                    Id =  i.Id,
+                    ProductId = i.Product?.Id,
+                    // TODO: fix ugly meess
+                    CreatedBy = "louay",
+                    Created =  DateTime.UtcNow,
+                    LastModifiedBy = "louay",
+                    LastModified =  DateTime.UtcNow,
+                }
+            )
+            .ToList();
     }
 }

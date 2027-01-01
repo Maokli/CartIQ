@@ -15,6 +15,12 @@ public interface IProductsRepository
     Task<int> CountProductsByNameAsync(string name, CancellationToken cancellationToken);
     
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks if products with the given Ids exist in the db.
+    /// </summary>
+    /// <returns>The Ids that were not found in the DB.</returns>
+    Task<List<Guid>> ExistsAsync(List<Guid> ids, CancellationToken cancellationToken);
     
     Task<List<Product>> GetProductsByBarcodesAsync(IReadOnlyCollection<string> barcodes, CancellationToken cancellationToken);
 }

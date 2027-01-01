@@ -93,6 +93,16 @@ public class ProductsRepository : IProductsRepository
             .AsNoTracking()
             .AnyAsync(product => product.Id == id, cancellationToken);
     }
+    
+    public async Task<List<Guid>> ExistsAsync(List<Guid> ids, CancellationToken cancellationToken)
+    {
+        var existingIds = await _dbContext.Products
+            .Where(product => ids.Contains(product.Id))
+            .Select(product => product.Id)
+            .ToListAsync(cancellationToken);
+
+        return ids.Except(existingIds).ToList();
+    }
 
     public async Task<List<Product>> GetProductsByBarcodesAsync(
         IReadOnlyCollection<string> barcodes, CancellationToken cancellationToken)

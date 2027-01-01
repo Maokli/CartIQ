@@ -1,5 +1,6 @@
 using Ardalis.GuardClauses;
 using CartIQ.Application.Common.Models;
+using CartIQ.Application.Products.Commands.AddProductMappings;
 using CartIQ.Application.Receipts.Commands.DeleteReceipt;
 using CartIQ.Application.Receipts.Commands.UpdateReceipt;
 using CartIQ.Application.Receipts.DTOs;
@@ -79,10 +80,18 @@ public class Receipts : IEndpointGroup
     [EndpointDescription("Updates a receipt with a given Id.")]
     public static async Task<Results<BadRequest, NoContent>> UpdateReceipt(ISender sender, UpdateReceiptCommand command, CancellationToken cancellationToken)
     {
+        // 1. Update Receipt
         var result = await sender.Send(command, cancellationToken);
         
         if(!result.ResultItem)
             return TypedResults.BadRequest();
+        
+        // 2. Create mapping records for manual corrections
+        var mappingsToCreate = command.ItemsToAdd.Concat(command.ItemsToUpdate)
+            .Select(item => new AddProductMappingCommandDto(item.ProductName, item.Product!.Id)) // We can assume this will always have a value
+            .ToList();
+        var addProductMappingsCommand = new AddProductMappingsCommand(mappingsToCreate);
+        await sender.Send(addProductMappingsCommand, cancellationToken);
         
         return TypedResults.NoContent();
     }

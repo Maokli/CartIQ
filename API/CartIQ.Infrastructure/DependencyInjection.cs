@@ -2,6 +2,7 @@
 using CartIQ.Application.Files.Interfaces;
 using CartIQ.Application.Messaging;
 using CartIQ.Application.OCR.Interfaces;
+using CartIQ.Application.Products.Interfaces;
 using CartIQ.Infrastructure.Data;
 using CartIQ.Infrastructure.Data.Repositories;
 using CartIQ.Infrastructure.FileUpload;
@@ -33,6 +34,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IFileUploadService, DiskFileUploadService>();
         builder.Services.AddScoped<IFileMetadataRepository, FileMetadataRepository>();
         builder.Services.AddScoped<IRawOcrResultsRepository, RawOcrResultsRepository>();
+        builder.Services.AddScoped<IProductMappingRepository, ProductMappingRepository>();
         builder.Services.AddScoped<IEventPublisher, EventPublisher>();
 
         // Http clients
