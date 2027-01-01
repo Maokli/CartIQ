@@ -1,4 +1,5 @@
 using CartIQ.Application.Common.Models;
+using CartIQ.Domain.Utils;
 using MediatR;
 
 namespace CartIQ.Application.Products.Commands.AddProductMappings;
@@ -10,6 +11,11 @@ public class AddProductMappingsCommand : IRequest<Result<object>>
 
     public AddProductMappingsCommand(IReadOnlyList<AddProductMappingCommandDto> productMappings)
     {
-        ProductMappings = productMappings;
+        ProductMappings = productMappings
+            .Select(mapping => mapping with
+            {
+                productName = StringUtils.Normalize(mapping.productName)
+            })
+            .ToList();
     }
 }
