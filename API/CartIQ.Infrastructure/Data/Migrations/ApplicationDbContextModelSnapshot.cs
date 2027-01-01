@@ -112,6 +112,40 @@ namespace CartIQ.Infrastructure.Data.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("CartIQ.Domain.Entities.Products.ProductMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastModifiedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductMappings");
+                });
+
             modelBuilder.Entity("CartIQ.Domain.Entities.RawOcrResult", b =>
                 {
                     b.Property<Guid>("Id")
@@ -265,6 +299,17 @@ namespace CartIQ.Infrastructure.Data.Migrations
 
                     b.Navigation("Nutrition")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CartIQ.Domain.Entities.Products.ProductMapping", b =>
+                {
+                    b.HasOne("CartIQ.Domain.Entities.Products.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("CartIQ.Domain.Entities.RawOcrResult", b =>
