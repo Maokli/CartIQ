@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -22,6 +22,25 @@ import { ReceiptUseCase } from '@domain/useCases/receipt.usecase';
 import { ReceiptRepository } from '@domain/repositories/receipt.repository';
 import { ReceiptRepositoryImpl } from '@data/receipt/repositories/receiptImplementation.repository';
 import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
+import { ProductPicker } from '../product-picker/product-picker';
+import { Product } from '@domain/models/receipt/receiptDetails';
+
+/**
+ * What counts as "a change" for enabling Save. Includes the linked product id, so
+ * assigning or reassigning a product counts, and putting it back to the original does not.
+ */
+type Draft = ReturnType<ReturnType<typeof createEditReceiptForm>['getRawValue']>;
+const snapshot = (v: Draft): string =>
+  JSON.stringify({
+    merchant: v.merchant ?? '',
+    currency: v.currency ?? '',
+    items: v.items.map((i) => ({
+      id: i.id ?? null,
+      productName: i.productName ?? '',
+      productPrice: String(i.productPrice ?? ''),
+      productId: i.product?.id ?? null,
+    })),
+  });
 
 @Component({
   selector: 'app-edit-receipt-dialog',
@@ -38,6 +57,7 @@ import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
     ...HlmSeparatorImports,
     ...HlmEmptyImports,
     ...HlmTypographyImports,
+    ProductPicker,
   ],
   providers: [
     EditReceiptStore,
@@ -49,8 +69,7 @@ import { HlmAspectRatioImports } from '@spartan-ng/helm/aspect-ratio';
 })
 export class EditReceiptDialog {
   private readonly dialogRef = inject<BrnDialogRef<boolean>>(BrnDialogRef);
-  private readonly context = injectBrnDialogContext<{ receiptId: string, fileName: string }>();
-
+  private readonly context = injectBrnDialogContext<{ receiptId: string; fileName: string }>();
 
   protected readonly store = inject(EditReceiptStore);
   protected readonly form = createEditReceiptForm();
@@ -62,6 +81,22 @@ export class EditReceiptDialog {
 
   protected readonly total = computed(() => calculateTotal(this.draft().items));
 
+  /** Snapshot of the form right after it was populated from the server. */
+  private readonly baseline = signal<string | null>(null);
+
+  protected readonly hasChanges = computed(() => {
+    const base = this.baseline();
+    return base !== null && snapshot(this.draft()) !== base;
+  });
+
+  // NEW: drives the "N without a product" header and the Save guard
+  protected readonly unlinkedCount = computed(
+    () => this.draft().items.filter((item) => !item.product).length,
+  );
+
+  /** Save needs real changes and a product on every item. */
+  protected readonly canSave = computed(() => this.hasChanges() && this.unlinkedCount() === 0);
+
   protected get items() {
     return this.form.controls.items;
   }
@@ -70,7 +105,12 @@ export class EditReceiptDialog {
     // Fill the form once the receipt has loaded
     effect(() => {
       const details = this.store.details();
-      if (details) untracked(() => populateForm(this.form, details));
+      if (details) {
+        untracked(() => {
+          populateForm(this.form, details);
+          this.baseline.set(snapshot(this.form.getRawValue()));
+        });
+      }
     });
 
     this.store.load(this.context.receiptId);
@@ -85,8 +125,14 @@ export class EditReceiptDialog {
     this.items.removeAt(index);
   }
 
+  protected assignProduct(index: number, product: Product | null): void {
+    const control = this.items.at(index).controls.product;
+    control.setValue(product);
+    control.markAsDirty(); // an assignment makes the form dirty
+  }
+
   protected save(): void {
-    if (this.form.invalid || this.store.saving()) {
+    if (this.form.invalid || this.store.saving() || !this.canSave()) {
       this.form.markAllAsTouched();
       return;
     }

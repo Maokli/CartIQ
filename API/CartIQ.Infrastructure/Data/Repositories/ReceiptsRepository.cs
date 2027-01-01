@@ -53,14 +53,22 @@ public class ReceiptsRepository : IReceiptsRepository
     public async Task<Receipt> GetReceiptAsync(Guid id, CancellationToken cancellationToken)
     {
         // TODO: breakdown to builder patter, GetReceipts.With...().With....()
-        var receipt = await _dbContext.Receipts
-            .Include(r => r.Items)
-            .Include(r => r.FileMetadata)
-            .Include(r => r.RawOcrResult)
+        var receipt = await _dbContext.GetReceiptQuery()
             .FirstOrDefaultAsync(receipt => receipt.Id == id, cancellationToken);
         
         Guard.Against.NotFound(id, receipt);
         
+        return receipt;
+    }
+    public async Task<Receipt> GetReceiptDetailsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var receipt = await _dbContext.GetReceiptQuery()
+            .Include(r => r.Items)
+            .ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+        Guard.Against.NotFound(id, receipt);
+
         return receipt;
     }
 
@@ -76,19 +84,39 @@ public class ReceiptsRepository : IReceiptsRepository
     public async Task<bool> UpdateReceiptAsync(Guid receiptId,
         string newMerchant,
         string newCurrency,
-        IReadOnlyList<Guid> itemIdsToDelete, 
-        IReadOnlyList<ReceiptItem> itemsToAdd, 
+        IReadOnlyList<Guid> itemIdsToDelete,
+        IReadOnlyList<ReceiptItem> itemsToAdd,
+        IReadOnlyList<ReceiptItem> itemsToUpdate,
         CancellationToken cancellationToken)
     {
         var receiptToUpdate = await GetReceiptAsync(receiptId, cancellationToken);
+
+        var existingItems = receiptToUpdate.Items.ToDictionary(i => i.Id);
+        var ownedCount = itemsToUpdate.Count(i => existingItems.ContainsKey(i.Id));
+
+        Guard.Against.InvalidInput(
+            itemsToUpdate,
+            nameof(itemsToUpdate),
+            items => ownedCount == items.Count,
+            "One or more items do not belong to this receipt.");
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         receiptToUpdate.Currency = newCurrency;
         receiptToUpdate.Merchant = newMerchant;
-        
-        _dbContext.Receipts.Update(receiptToUpdate);
-        
+
         await _dbContext.DeleteReceiptItemsAsync(itemIdsToDelete, cancellationToken);
         _dbContext.AddReceiptItems(itemsToAdd, cancellationToken);
-         
-        return  await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        foreach (var item in itemsToUpdate)
+        {
+            var existing = existingItems[item.Id];
+            existing.ProductName = item.ProductName;
+            existing.ProductPrice = item.ProductPrice;
+            existing.ProductId = item.ProductId;
+        }
+
+        var saved = await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        await transaction.CommitAsync(cancellationToken);
+        return saved;
     }
 }

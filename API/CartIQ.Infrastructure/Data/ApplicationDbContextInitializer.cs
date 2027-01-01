@@ -39,9 +39,7 @@ internal class ApplicationDbContextInitializer
     {
         try
         {
-            await _context.Database.EnsureDeletedAsync();
-            await _context.Database.EnsureCreatedAsync();
-            await SeedAsync();
+            await _context.Database.MigrateAsync();
         }
         catch (Exception ex)
         {

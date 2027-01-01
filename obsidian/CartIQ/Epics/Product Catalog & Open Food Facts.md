@@ -16,16 +16,16 @@ Learn robust external-API integration: typed HTTP clients, resilience policies (
 
 ## Tasks
 
-- [ ] **Entities** — `Category`, `ProductMapping` (normalizedRawName → productId, source: manual|auto), enrich `Product` (barcode, OFF id, per-100g `NutritionFacts`). Aggregate boundaries per [[Rich Domain Model]].
-- [ ] **Open Food Facts client** — typed `HttpClient` for product-by-barcode and text search (`/api/v2/product/{barcode}`, search-a-licious); custom User-Agent per OFF rules; resilience pipeline (retry w/ backoff, timeout, circuit breaker). *AC: pulling the plug mid-request degrades gracefully, no unhandled exception.*
-- [ ] **Anti-corruption mapping** — OFF response DTOs live in Infrastructure only; translate nutriments → `NutritionFacts` (handle missing fields — OFF data is crowd-sourced and patchy). *AC: product with absent macro data yields explicit "unknown", not zeros.*
-- [ ] **Cache OFF lookups** — `HybridCache` keyed by barcode/query; TTL in config. *AC: second lookup of same product makes no HTTP call (assert via logging/test handler).*
-- [ ] **Matching service** — pipeline: normalize raw name (case, abbreviations, umlauts) → `ProductMapping` exact hit → OFF search best-match above confidence threshold → unmatched. *AC: unmatched items are flagged, never silently guessed.*
-- [ ] **Learning loop** — when the user manually assigns a product, persist a `ProductMapping` so the same raw name auto-matches next time. *AC: re-uploading a receipt with a previously-corrected item auto-matches.*
-- [ ] **Manual mapping endpoint** — assign/reassign product or category to a receipt item.
-- [ ] **Seed staples** — categories + a handful of products (chicken breast, skyr, tuna, rice…) via the existing SeedData mechanism.
-- [ ] **Angular: mapping UI** — unmatched items surfaced for assignment; product search (spartan select/combobox) backed by OFF search; assign category fallback.
-- [ ] **Angular: macros display** — per-item macros + receipt totals; extend the existing `nutrient-bar` component; "protein per €" per item as a teaser for [[Insights & Signals Dashboard]].
+- [x] **Entities** — `Category`, `ProductMapping` (normalizedRawName → productId, source: manual|auto), enrich `Product` (barcode, OFF id, per-100g `NutritionFacts`). Aggregate boundaries per [[Rich Domain Model]].
+- [x] **Open Food Facts client** — typed `HttpClient` for product-by-barcode and text search (`/api/v2/product/{barcode}`, search-a-licious); custom User-Agent per OFF rules; resilience pipeline (retry w/ backoff, timeout, circuit breaker). *AC: pulling the plug mid-request degrades gracefully, no unhandled exception.*
+- [x] **Anti-corruption mapping** — OFF response DTOs live in Infrastructure only; translate nutriments → `NutritionFacts` (handle missing fields — OFF data is crowd-sourced and patchy). *AC: product with absent macro data yields explicit "unknown", not zeros.*
+- [x] **Cache OFF lookups** — `HybridCache` keyed by barcode/query; TTL in config. *AC: second lookup of same product makes no HTTP call (assert via logging/test handler).*
+- [x] **Matching service** — pipeline: normalize raw name (case, abbreviations, umlauts) → `ProductMapping` exact hit → OFF search best-match above confidence threshold → unmatched. *AC: unmatched items are flagged, never silently guessed.*
+- [x] **Learning loop** — when the user manually assigns a product, persist a `ProductMapping` so the same raw name auto-matches next time. *AC: re-uploading a receipt with a previously-corrected item auto-matches.*
+- [x] **Manual mapping endpoint** — assign/reassign product or category to a receipt item.
+- [x] **Seed staples** — categories + a handful of products (chicken breast, skyr, tuna, rice…) via the existing SeedData mechanism.
+- [x] **Angular: mapping UI** — unmatched items surfaced for assignment; product search (spartan select/combobox) backed by OFF search; assign category fallback.
+- [x] **Angular: macros display** — per-item macros + receipt totals; extend the existing `nutrient-bar` component; "protein per €" per item as a teaser for [[Insights & Signals Dashboard]].
 
 ## Definition of done
 

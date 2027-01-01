@@ -1,0 +1,40 @@
+
+    @if (product(); as p) {
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted px-2.5 py-2">
+        <div class="min-w-0 flex-1 basis-40">
+          <p class="truncate text-sm font-medium">{{ p.name }}</p>
+          @if (p.brand) {
+            <p hlmMuted class="truncate text-xs">{{ p.brand }}</p>
+          }
+        </div>
+
+        @if (p.nutrition | toNutrients; as nutrition) {
+          <app-nutrient-bar [nutrients]="nutrition" />
+        } @else {
+          <span hlmBadge variant="outline">No nutrition data</span>
+        }
+
+        <button hlmBtn type="button" variant="outline" size="sm" (click)="toggle()">
+          {{ open() ? 'Close' : 'Change' }}
+        </button>
+      </div>
+    } @else {
+      <div
+        class="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-2.5 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+      >
+        <span>No product linked. Choose one to save.</span>
+        <button hlmBtn type="button" variant="outline" size="sm" (click)="toggle()">
+          <ng-icon name="lucideSearch" />
+          {{ open() ? 'Close' : 'Find product' }}
+        </button>
+      </div>
+    }
+
+    @if (open()) {
+      <app-product-search
+        [initialQuery]="searchHint()"
+        [currentId]="product()?.id ?? null"
+        (picked)="select($event)"
+        (closed)="open.set(false)"
+      />
+    }

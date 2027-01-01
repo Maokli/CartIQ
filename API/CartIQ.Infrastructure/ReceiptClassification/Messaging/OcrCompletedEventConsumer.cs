@@ -1,15 +1,16 @@
 using CartIQ.Application.Files.Commands.UpdateState;
 using CartIQ.Application.Messaging;
 using CartIQ.Application.ReceiptClassification.Commands.ClassifyReceipt;
+using CartIQ.Application.ReceiptClassification.Commands.EnrichProduct;
 using CartIQ.Application.ReceiptClassification.DTOs;
 using CartIQ.Application.Receipts.Commands.UpdateReceipt;
 using CartIQ.Application.Receipts.DTOs;
 using CartIQ.Domain.Enums;
-using CartIQ.Infrastructure.FileUpload.Messaging;
 using CartIQ.Infrastructure.OCR.Messaging;
 using MassTransit;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using ReceiptItemDto = CartIQ.Application.Receipts.Commands.UpdateReceipt.ReceiptItemDto;
 
 namespace CartIQ.Infrastructure.ReceiptClassification.Messaging;
 
@@ -39,8 +40,15 @@ public class OcrCompletedEventConsumer : IConsumer<OcrCompletedEvent>
         // 2- Persist classification result
         var updateReceiptCommand = GetUpdateReceiptCommand(context.Message.ReceiptId, classificationResult);
         await _sender.Send(updateReceiptCommand, context.CancellationToken);
-        await _sender.Send(new UpdateFileStateCommand(context.Message.FileId, FileState.OcrCompleted), context.CancellationToken);
+        
+        // 3- Enrich Products
         await _eventPublisher.PublishReceiptProcessingMatchingProductsEvent(message.ReceiptId, message.ReceiptId, context.CancellationToken);
+        var enrichProductCommand = new EnrichProductCommand(context.Message.ReceiptId);
+        await _sender.Send(enrichProductCommand, context.CancellationToken);
+        
+        // 4- Persist products and update receipt items
+        // TODO: Support above point
+        await _sender.Send(new UpdateFileStateCommand(context.Message.FileId, FileState.OcrCompleted), context.CancellationToken);
         await _eventPublisher.PublishReceiptProcessingCompletedEvent(message.ReceiptId, message.ReceiptId, context.CancellationToken);
     }
 
@@ -59,6 +67,7 @@ public class OcrCompletedEventConsumer : IConsumer<OcrCompletedEvent>
                 }
             ).ToList(),
             ItemsToDelete = [],
+            ItemsToUpdate = []
         };
     }
 }

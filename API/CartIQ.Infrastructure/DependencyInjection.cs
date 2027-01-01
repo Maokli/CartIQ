@@ -2,12 +2,14 @@
 using CartIQ.Application.Files.Interfaces;
 using CartIQ.Application.Messaging;
 using CartIQ.Application.OCR.Interfaces;
+using CartIQ.Application.Products.Interfaces;
 using CartIQ.Infrastructure.Data;
 using CartIQ.Infrastructure.Data.Repositories;
 using CartIQ.Infrastructure.FileUpload;
 using CartIQ.Infrastructure.Messaging;
 using CartIQ.Infrastructure.OCR;
 using CartIQ.Infrastructure.Realtime.ReceiptStatus;
+using CartIQ.Infrastructure.ReceiptClassification;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OllamaSharp;
@@ -28,9 +30,11 @@ public static class DependencyInjection
         builder.Services.AddScoped<ApplicationDbContextInitializer>();
         builder.Services.AddScoped<IReceiptsRepository, ReceiptsRepository>();
         builder.Services.AddScoped<IReceiptItemsRepository, ReceiptItemsRepository>();
+        builder.Services.AddScoped<IProductsRepository, ProductsRepository>();
         builder.Services.AddScoped<IFileUploadService, DiskFileUploadService>();
         builder.Services.AddScoped<IFileMetadataRepository, FileMetadataRepository>();
         builder.Services.AddScoped<IRawOcrResultsRepository, RawOcrResultsRepository>();
+        builder.Services.AddScoped<IProductMappingRepository, ProductMappingRepository>();
         builder.Services.AddScoped<IEventPublisher, EventPublisher>();
 
         // Http clients
@@ -41,11 +45,12 @@ public static class DependencyInjection
                 client.Timeout = TimeSpan.FromMinutes(10);
             });
         });
-        builder.Services.AddHttpClient<IOcrService, McpOcrAPiOCRService>(client =>
-        {
-            client.BaseAddress = new Uri(
-                builder.Configuration["services:ocr:http:0"]!);
-        });
+        // builder.Services.AddHttpClient<IOcrService, McpOcrAPiOCRService>(client =>
+        // {
+        //     client.BaseAddress = new Uri(
+        //         builder.Configuration["services:ocr:http:0"]!);
+        // });
+        builder.Services.AddScoped<IOcrService, DummyOCRService>();
         builder.AddOllamaApiClient("llm");
         
         builder.Services.AddChatClient((services) =>
@@ -54,6 +59,10 @@ public static class DependencyInjection
             
             return ollamaApiClient;
         });
+        // Redis
+        builder.AddRedisClient(connectionName: "cache");
+
+        builder.Services.AddOpenFoodFactsProductEnricher(builder.Configuration);
     }
     /// <summary>
     /// Registers services that belong only to the presentation layer.
